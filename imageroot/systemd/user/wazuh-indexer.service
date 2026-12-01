@@ -37,14 +37,14 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/wazuh-indexer.pid \
     --env plugins.security.allow_default_init_securityindex=true \
     --env path.repo=/snapshots \
     --env NODES_DN=CN=wazuh.indexer,OU=Wazuh,O=Wazuh,L=California,C=US \
-    --volume wazuh-indexer-data:/var/lib/wazuh-indexer:Z \
-    --volume wazuh-snapshots:/snapshots:Z \
-    --volume ./secrets/indexer.env:/run/secrets/wazuh-credentials:ro,Z \
+    --volume wazuh-indexer-data:/var/lib/wazuh-indexer:z \
+    --volume wazuh-snapshots:/snapshots:z \
+    --volume ./secrets/indexer.env:/run/secrets/wazuh-credentials:ro,z \
     --volume ./ca/root-ca.pem:/usr/share/wazuh-indexer/config/certs/root-ca.pem:ro,z \
-    --volume ./certs/indexer.pem:/usr/share/wazuh-indexer/config/certs/indexer.pem:ro,Z \
-    --volume ./certs/indexer-key.pem:/usr/share/wazuh-indexer/config/certs/indexer-key.pem:ro,Z \
-    --volume ./certs/admin.pem:/usr/share/wazuh-indexer/config/certs/admin.pem:ro,Z \
-    --volume ./certs/admin-key.pem:/usr/share/wazuh-indexer/config/certs/admin-key.pem:ro,Z \
+    --volume ./certs/indexer.pem:/usr/share/wazuh-indexer/config/certs/indexer.pem:ro,z \
+    --volume ./certs/indexer-key.pem:/usr/share/wazuh-indexer/config/certs/indexer-key.pem:ro,z \
+    --volume ./certs/admin.pem:/usr/share/wazuh-indexer/config/certs/admin.pem:ro,z \
+    --volume ./certs/admin-key.pem:/usr/share/wazuh-indexer/config/certs/admin-key.pem:ro,z \
     --health-cmd='["curl","-fks","-o","/dev/null","https://localhost:9200/_plugins/_security/health"]' \
     --health-interval=30s \
     --health-timeout=10s \

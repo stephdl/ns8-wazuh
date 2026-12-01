@@ -28,20 +28,20 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/wazuh-manager.pid \
     --env WAZUH_NODE_NAME=manager \
     --env WAZUH_CLUSTER_NODES=wazuh.manager \
     --env WAZUH_CLUSTER_BIND_ADDR=wazuh.manager \
-    --volume wazuh-api-configuration:/var/wazuh-manager/api/configuration:Z \
-    --volume wazuh-etc:/etc/wazuh-manager:Z \
-    --volume wazuh-logs:/var/wazuh-manager/logs:Z \
-    --volume wazuh-queue:/var/wazuh-manager/queue:Z \
-    --volume wazuh-multigroups:/var/wazuh-manager/var/multigroups:Z \
-    --volume wazuh-data:/var/wazuh-manager/data:Z \
-    --volume ./secrets/manager.env:/run/secrets/wazuh-credentials:ro,Z \
+    --volume wazuh-api-configuration:/var/wazuh-manager/api/configuration:z \
+    --volume wazuh-etc:/etc/wazuh-manager:z \
+    --volume wazuh-logs:/var/wazuh-manager/logs:z \
+    --volume wazuh-queue:/var/wazuh-manager/queue:z \
+    --volume wazuh-multigroups:/var/wazuh-manager/var/multigroups:z \
+    --volume wazuh-data:/var/wazuh-manager/data:z \
+    --volume ./secrets/manager.env:/run/secrets/wazuh-credentials:ro,z \
     --volume ./ca/root-ca.pem:/run/ns8-certs/root-ca.pem:ro,z \
-    --volume ./certs/connector.pem:/run/ns8-certs/indexer-connector.pem:ro,Z \
-    --volume ./certs/connector-key.pem:/run/ns8-certs/indexer-connector-key.pem:ro,Z \
-    --volume ./certs/remoted.pem:/run/ns8-certs/remoted.pem:ro,Z \
-    --volume ./certs/remoted-key.pem:/run/ns8-certs/remoted-key.pem:ro,Z \
-    --volume ./certs/connector.pem:/run/ns8-certs/apid.pem:ro,Z \
-    --volume ./certs/connector-key.pem:/run/ns8-certs/apid-key.pem:ro,Z \
+    --volume ./certs/connector.pem:/run/ns8-certs/indexer-connector.pem:ro,z \
+    --volume ./certs/connector-key.pem:/run/ns8-certs/indexer-connector-key.pem:ro,z \
+    --volume ./certs/remoted.pem:/run/ns8-certs/remoted.pem:ro,z \
+    --volume ./certs/remoted-key.pem:/run/ns8-certs/remoted-key.pem:ro,z \
+    --volume ./certs/connector.pem:/run/ns8-certs/apid.pem:ro,z \
+    --volume ./certs/connector-key.pem:/run/ns8-certs/apid-key.pem:ro,z \
     --health-cmd='["/var/wazuh-manager/bin/wazuh-manager-control","status"]' \
     --health-interval=30s \
     --health-timeout=10s \
