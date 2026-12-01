@@ -28,13 +28,13 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/wazuh-dashboard.pid \
     --env SERVER_HOST=0.0.0.0 \
     --env OPENSEARCH_HOSTS=https://wazuh.indexer:9200 \
     --env WAZUH_API_URL=https://wazuh.manager \
-    --volume wazuh-dashboard-config:/usr/share/wazuh-dashboard/config:Z \
-    --volume wazuh-dashboard-custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom:Z \
-    --volume ./secrets/dashboard.env:/run/secrets/wazuh-credentials:ro,Z \
+    --volume wazuh-dashboard-config:/usr/share/wazuh-dashboard/config:z \
+    --volume wazuh-dashboard-custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom:z \
+    --volume ./secrets/dashboard.env:/run/secrets/wazuh-credentials:ro,z \
     --volume ./ca/root-ca.pem:/usr/share/wazuh-dashboard/config/certs/indexer-ca.pem:ro,z \
     --volume ./ca/root-ca.pem:/usr/share/wazuh-dashboard/config/certs/manager-ca.pem:ro,z \
-    --volume ./certs/dashboard.pem:/usr/share/wazuh-dashboard/config/certs/dashboard.pem:ro,Z \
-    --volume ./certs/dashboard-key.pem:/usr/share/wazuh-dashboard/config/certs/dashboard-key.pem:ro,Z \
+    --volume ./certs/dashboard.pem:/usr/share/wazuh-dashboard/config/certs/dashboard.pem:ro,z \
+    --volume ./certs/dashboard-key.pem:/usr/share/wazuh-dashboard/config/certs/dashboard-key.pem:ro,z \
     --health-cmd='["curl","-f","-s","-o","/dev/null","http://localhost:5601/app/login"]' \
     --health-interval=30s \
     --health-timeout=10s \
