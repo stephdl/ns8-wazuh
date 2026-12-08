@@ -304,11 +304,30 @@ runagent -m wazuh1 export-events --from now-7d --module mail1 --gzip > mail1.tsv
 
 - `--from` (required), `--to` (default `now`): an ISO date like `2026-12-01T00:00:00Z`, or `now-1h`, `now-7d`
 - `--agent`, `--module`, `--program`: agent name, NS8 module like `mail1`, program like `postfix/smtp`. Repeat one to match any of its values
-- `--contains`: text the log line must hold
+- `--contains`: words the log line must hold, in this order, whatever their case
 - `--all-events`: every event, not only the NS8 journal
 - `--format`: `tsv` (default) or `ndjson`. TSV has the time, agent, module, program and log line. Tabs and new lines inside a field are written `\t` and `\n`. NDJSON has every field
 - `--gzip`: compress the output
 - `--count`: print the number of lines only. Run it first: a busy server makes millions of lines a week
+
+Examples:
+
+```
+# How many lines yesterday on one server
+runagent -m wazuh1 export-events --from now-1d --agent web.acme.example --count
+
+# Mail sent and rejected for one address over a week
+runagent -m wazuh1 export-events --from now-7d --module mail1 --program postfix/smtp --contains john@acme.example > john.tsv
+
+# Failed SSH logins on every server during one day
+runagent -m wazuh1 export-events --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z --program sshd-session --contains "invalid user" > ssh.tsv
+
+# One month of Nextcloud logs, compressed
+runagent -m wazuh1 export-events --from now-30d --module nextcloud1 --gzip > nextcloud1.tsv.gz
+
+# Every field, to read with jq
+runagent -m wazuh1 export-events --from now-1h --module traefik1 --format ndjson | jq -r '.message'
+```
 
 The export only reads. Progress goes to stderr, and each export leaves a line with its filters in the journal, tag `export-events`. The lines hold user names, addresses and mail addresses: keep the file private.
 
