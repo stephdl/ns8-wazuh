@@ -112,6 +112,12 @@ Agent events should be indexed
     ${count} =    Count agent events    ${space}    ${location}
     Should Be True    ${count} > 0
 
+Exported journal lines should be
+    [Arguments]    ${expected}
+    ${count} =    Execute Command
+    ...    runagent -m ${module_id} export-events --from now-1h --program robot --contains 'ns8-journal check line' --count
+    Should Be Equal As Integers    ${count}  ${expected}
+
 *** Test Cases ***
 Check if wazuh is installed correctly
     Use the leader
@@ -332,6 +338,19 @@ Check if ns8-journal ends when its output is cut
     Should Not Be Equal As Integers    ${left}  0
     Should Be Equal    ${before}    ${after}
     Wait Until Keyword Succeeds    2 min    10 s    Agent status should be    active
+
+Check if the journal lines can be exported
+    Use the install node
+    # The 1500 lines of the check above, once the agent has sent them
+    Wait Until Keyword Succeeds    3 min    15 s    Exported journal lines should be    1500
+    ${output}  ${rc} =    Execute Command
+    ...    runagent -m ${module_id} export-events --from now-1h --program robot --contains 'ns8-journal check line' --gzip | zcat | wc -l
+    ...    return_rc=True
+    Should Be Equal As Integers    ${rc}  0
+    Should Be Equal As Integers    ${output}  1500
+    ${rc} =    Execute Command    runagent -m ${module_id} export-events --from yesterday
+    ...    return_rc=True  return_stdout=False
+    Should Not Be Equal As Integers    ${rc}  0
 
 Check if the certificates can be issued again
     Run action    renew-certificates
