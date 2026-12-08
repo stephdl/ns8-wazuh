@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Export events in bulk, past the 10000 lines a dashboard table can load.
+# Read only: it pages through the indexer with a point in time, data on stdout, progress on stderr.
+#
+#   runagent -m wazuh1 export-events --from now-1d --module mail1 > mail1.tsv
+
+import argparse
+import gzip
+import json
+import os
+import subprocess
+import sys
+
+from wazuh_api import api
+
+EVENTS = "wazuh-events-v5-*"
+PAGE = 5000
+TSV_FIELDS = ["@timestamp", "wazuh.agent.name", "orchestrator.namespace", "process.name", "message"]
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(prog="export-events", description="Export events in bulk, read only.")
+    parser.add_argument("--from", dest="since", required=True, help="start, ISO date or now-7d")
+    parser.add_argument("--to", dest="until", default="now", help="end, ISO date or now-1h (default now)")
+    parser.add_argument("--agent", action="append", default=[], help="agent name, repeatable")
+    parser.add_argument("--module", action="append", default=[], help="NS8 module, like mail1, repeatable")
+    parser.add_argument("--program", action="append", default=[], help="program, like postfix/smtp, repeatable")
+    parser.add_argument("--contains", help="text the message must contain")
+    parser.add_argument("--all-events", action="store_true", help="every event, not only the NS8 journal")
+    parser.add_argument("--format", choices=["tsv", "ndjson"], default="tsv")
+    parser.add_argument("--gzip", action="store_true", help="compress the output")
+    parser.add_argument("--count", action="store_true", help="print the number of events only")
+    return parser.parse_args()
+
+
+def build_query(args):
+    filters = [{"range": {"@timestamp": {"gte": args.since, "lte": args.until}}}]
+    if not args.all_events:
+        filters.append({"term": {"wazuh.integration.name": "ns8"}})
+    for field, values in (("wazuh.agent.name", args.agent), ("orchestrator.namespace", args.module),
+                          ("process.name", args.program)):
+        if values:
+            filters.append({"terms": {field: values}})
+    if args.contains:
+        # message is a keyword, provision-dashboards adds the text copy split into words
+        filters.append({"match_phrase": {"message.text": args.contains}})
+    return {"bool": {"filter": filters}}
+
+
+def checked(answer):
+    if not isinstance(answer, dict) or "error" in answer:
+        error = answer.get("error") if isinstance(answer, dict) else answer
+        reason = error.get("root_cause", [error])[0].get("reason", error) if isinstance(error, dict) else error
+        sys.exit(f"export-events: the indexer refused the request: {reason}")
+    return answer
+
+
+def field(source, path):
+    for key in path.split("."):
+        if not isinstance(source, dict):
+            return None
+        # The timestamp key holds a dot of its own
+        source = source.get(key) if key in source else source.get(path)
+    return source
+
+
+def tsv_line(source):
+    values = []
+    for name in TSV_FIELDS:
+        value = source.get(name) if name in source else field(source, name)
+        text = "" if value is None else str(value)
+        # One event per line, whatever the message holds
+        values.append(text.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r"))
+    return "\t".join(values) + "\n"
+
+
+def events(query):
+    pit = checked(api("POST", f"{EVENTS}/_search/point_in_time?keep_alive=5m"))["pit_id"]
+    try:
+        after = None
+        while True:
+            body = {"size": PAGE, "query": query, "pit": {"id": pit, "keep_alive": "5m"},
+                    "sort": [{"@timestamp": "asc"}, {"_id": "asc"}]}
+            if after:
+                body["search_after"] = after
+            answer = checked(api("POST", "_search", body))
+            hits = answer["hits"]["hits"]
+            if not hits:
+                return
+            pit = answer.get("pit_id", pit)
+            yield from hits
+            after = hits[-1]["sort"]
+    finally:
+        api("DELETE", "_search/point_in_time", {"pit_id": [pit]})
+
+
+def audit(args, lines):
+    filters = {k: v for k, v in vars(args).items() if v not in (None, [], False)}
+    message = f"export-events: {lines} events, {json.dumps(filters, sort_keys=True)}"
+    print(message, file=sys.stderr)
+    subprocess.run(["logger", "-t", "export-events", message], check=False)
+
+
+def main():
+    args = parse_args()
+    query = build_query(args)
+    if args.count:
+        print(checked(api("POST", f"{EVENTS}/_count", {"query": query}))["count"])
+        return
+    total = checked(api("POST", f"{EVENTS}/_count", {"query": query}))["count"]
+    out = gzip.open(sys.stdout.buffer, "wb") if args.gzip else sys.stdout.buffer
+    lines = 0
+    try:
+        for hit in events(query):
+            if args.format == "ndjson":
+                text = json.dumps(dict(hit["_source"], _id=hit["_id"]), ensure_ascii=False) + "\n"
+            else:
+                text = tsv_line(hit["_source"])
+            out.write(text.encode())
+            lines += 1
+            if lines % (PAGE * 20) == 0:
+                print(f"export-events: {lines}/{total}", file=sys.stderr)
+        if args.gzip:
+            out.close()
+        sys.stdout.buffer.flush()
+    except BrokenPipeError:
+        # The reader stopped early, like head: not an error. Python would complain again at exit
+        sys.stdout = None
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.__stdout__.fileno())
+    finally:
+        audit(args, lines)
+
+
+if __name__ == "__main__":
+    main()

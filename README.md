@@ -294,6 +294,43 @@ Ten dashboards, under Explore > Dashboards:
 
 Log tables load the 10000 newest lines, 50 per page. Narrow the time range to see older lines. The limit is `discover:sampleSize` in Advanced settings.
 
+### Export events
+
+The indexer returns at most 10000 lines per search, so a table cannot show a busy week. `export-events` pages through every matching line, from the node of the module:
+
+```
+runagent -m wazuh1 export-events --from now-7d --module mail1 --gzip > mail1.tsv.gz
+```
+
+- `--from` (required), `--to` (default `now`): an ISO date like `2026-12-01T00:00:00Z`, or `now-1h`, `now-7d`
+- `--agent`, `--module`, `--program`: agent name, NS8 module like `mail1`, program like `postfix/smtp`. Repeat one to match any of its values
+- `--contains`: words the log line must hold, in this order, whatever their case
+- `--all-events`: every event, not only the NS8 journal
+- `--format`: `tsv` (default) or `ndjson`. TSV has the time, agent, module, program and log line. Tabs and new lines inside a field are written `\t` and `\n`. NDJSON has every field
+- `--gzip`: compress the output
+- `--count`: print the number of lines only. Run it first: a busy server makes millions of lines a week
+
+Examples:
+
+```
+# How many lines yesterday on one server
+runagent -m wazuh1 export-events --from now-1d --agent web.acme.example --count
+
+# Mail sent and rejected for one address over a week
+runagent -m wazuh1 export-events --from now-7d --module mail1 --program postfix/smtp --contains john@acme.example > john.tsv
+
+# Failed SSH logins on every server during one day
+runagent -m wazuh1 export-events --from 2026-12-01T00:00:00Z --to 2026-12-02T00:00:00Z --program sshd-session --contains "invalid user" > ssh.tsv
+
+# One month of Nextcloud logs, compressed
+runagent -m wazuh1 export-events --from now-30d --module nextcloud1 --gzip > nextcloud1.tsv.gz
+
+# Every field, to read with jq
+runagent -m wazuh1 export-events --from now-1h --module traefik1 --format ndjson | jq -r '.message'
+```
+
+The export only reads. Progress goes to stderr, and each export leaves a line with its filters in the journal, tag `export-events`. The lines hold user names, addresses and mail addresses: keep the file private.
+
 Countries and cities come from GeoIP, for public addresses only. The maps need Internet access in the browser. Logins, Web, CrowdSec and Telephony have a Country picker. To hide one country, pick it, click its filter and choose Exclude results. The Successful logins map shows a circle per city, with its name and country on hover. A click on a circle filters that city.
 
 The dashboards are reloaded at each configuration and update. A change made in the interface is lost: clone a dashboard before you edit it.
