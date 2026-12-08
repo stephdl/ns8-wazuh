@@ -13,6 +13,7 @@
 import argparse
 import gzip
 import json
+import os
 import subprocess
 import sys
 
@@ -47,7 +48,8 @@ def build_query(args):
         if values:
             filters.append({"terms": {field: values}})
     if args.contains:
-        filters.append({"match_phrase": {"message": args.contains}})
+        # message is a keyword, provision-dashboards adds the text copy split into words
+        filters.append({"match_phrase": {"message.text": args.contains}})
     return {"bool": {"filter": filters}}
 
 
@@ -124,10 +126,14 @@ def main():
             lines += 1
             if lines % (PAGE * 20) == 0:
                 print(f"export-events: {lines}/{total}", file=sys.stderr)
-    finally:
         if args.gzip:
             out.close()
         sys.stdout.buffer.flush()
+    except BrokenPipeError:
+        # The reader stopped early, like head: not an error. Python would complain again at exit
+        sys.stdout = None
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.__stdout__.fileno())
+    finally:
         audit(args, lines)
 
 
