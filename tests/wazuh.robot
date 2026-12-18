@@ -319,8 +319,9 @@ Check if the inventory is indexed once
     Use the install node
     # Both copies of the journal lines are needed: only the custom one carries the application
     Wait Until Keyword Succeeds    3 min    15 s    Agent events should be indexed    custom    ns8-journal
-    # Since 5.0.0 the inventory goes to its own state indices, not to the events
-    Wait Until Keyword Succeeds    3 min    15 s    Agent inventory should be indexed
+    # Since 5.0.0 the inventory goes to its own state indices, not to the events.
+    # A busy manager refuses the first sync with a 503 and the agent tries again 5 minutes later
+    Wait Until Keyword Succeeds    10 min    30 s    Agent inventory should be indexed
     # Both copies are written together, the wait gives a late custom copy the time to show up
     Sleep    30 s
     FOR    ${location}    IN    syscollector    syscheck    rootcheck    wazuh-agent
