@@ -54,7 +54,7 @@
         ]
       },
       {
-        "check": "exists($_lip) AND string_equal($source.ip, $_lip)",
+        "check": "exists($_lip) AND string_eq($source.ip, $_lip)",
         "map": [
           {
             "event.action": "internal-logon"

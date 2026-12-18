@@ -48,8 +48,9 @@ def build_query(args):
         if values:
             filters.append({"terms": {field: values}})
     if args.contains:
-        # message is a keyword, provision-dashboards adds the text copy split into words
-        filters.append({"match_phrase": {"message.text": args.contains}})
+        # message.text is the word copy of the indices written before 5.0.0, where message was a keyword
+        filters.append({"bool": {"minimum_should_match": 1, "should": [
+            {"match_phrase": {"message": args.contains}}, {"match_phrase": {"message.text": args.contains}}]}})
     return {"bool": {"filter": filters}}
 
 

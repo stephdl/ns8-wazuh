@@ -45,7 +45,7 @@
       {
         "map": [
           {
-            "_gin_ip": "trim(both, \" \")"
+            "_gin_ip": "trim()"
           },
           {
             "source.ip": "$_gin_ip"
@@ -53,7 +53,7 @@
         ]
       },
       {
-        "check": "string_equal($event.code, '401') OR string_equal($event.code, '403')",
+        "check": "string_eq($event.code, '401') OR string_eq($event.code, '403')",
         "map": [
           {
             "event.category": [

@@ -76,7 +76,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.groupChange.action, 'Added')",
+        "check": "string_eq($_samba.groupChange.action, 'Added')",
         "map": [
           {
             "event.action": "group-member-added"
@@ -84,7 +84,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.groupChange.action, 'Removed')",
+        "check": "string_eq($_samba.groupChange.action, 'Removed')",
         "map": [
           {
             "event.action": "group-member-removed"
@@ -92,7 +92,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.groupChange.action, 'PrimaryGroup')",
+        "check": "string_eq($_samba.groupChange.action, 'PrimaryGroup')",
         "map": [
           {
             "event.action": "primary-group-set"

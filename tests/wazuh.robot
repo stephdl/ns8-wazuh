@@ -107,6 +107,17 @@ Count agent events
     ${count} =    Evaluate    json.loads($output)['count']    modules=json
     RETURN    ${count}
 
+CVE feed should be loaded
+    ${count} =    Execute Command    journalctl -q -t wazuh-manager | grep -c 'Feed update process completed'
+    Should Be True    ${count} > 0
+
+Agent inventory should be indexed
+    ${output} =    Execute Command
+    ...    runagent -m ${module_id} podman exec wazuh-indexer curl -sk -u 'admin:${ADMIN_PASSWORD}' -H 'Content-Type: application/json' 'https://localhost:9200/wazuh-states-inventory-system-*/_count' -d '{"query":{"term":{"wazuh.agent.name":"${AGENT_NAME}"}}}'
+    Should Contain    ${output}    "count"
+    ${count} =    Evaluate    json.loads($output)['count']    modules=json
+    Should Be True    ${count} > 0
+
 Agent events should be indexed
     [Arguments]    ${space}    ${location}
     ${count} =    Count agent events    ${space}    ${location}
@@ -312,7 +323,11 @@ Check if the inventory is indexed once
     Use the install node
     # Both copies of the journal lines are needed: only the custom one carries the application
     Wait Until Keyword Succeeds    3 min    15 s    Agent events should be indexed    custom    ns8-journal
-    Wait Until Keyword Succeeds    3 min    15 s    Agent events should be indexed    standard    syscollector
+    # Since 5.0.0 the inventory goes to its own state indices, not to the events.
+    # The manager answers 503 to the inventory sync until its CVE feed is loaded, then a restart syncs at once
+    Wait Until Keyword Succeeds    20 min    30 s    CVE feed should be loaded
+    Execute Command    systemctl restart wazuh-agent
+    Wait Until Keyword Succeeds    5 min    15 s    Agent inventory should be indexed
     # Both copies are written together, the wait gives a late custom copy the time to show up
     Sleep    30 s
     FOR    ${location}    IN    syscollector    syscheck    rootcheck    wazuh-agent
