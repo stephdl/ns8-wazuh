@@ -66,17 +66,20 @@
         ]
       },
       {
-        "check": [
+        "map": [
           {
-            "_zone.list": "kvdb_match(ns8-login-zones)"
+            "_zone.in.list": "kvdb_lookup(ns8-login-zones, $_zone.list)"
           },
           {
-            "_zone.country": "kvdb_not_match(ns8-login-zones)"
+            "_zone.in.country": "kvdb_lookup(ns8-login-zones, $_zone.country)"
           },
           {
-            "_zone.continent": "kvdb_not_match(ns8-login-zones)"
+            "_zone.in.continent": "kvdb_lookup(ns8-login-zones, $_zone.continent)"
           }
-        ],
+        ]
+      },
+      {
+        "check": "exists($_zone.in.list) AND NOT exists($_zone.in.country) AND NOT exists($_zone.in.continent)",
         "map": [
           {
             "event.reason": "concat('Login from outside the allowed zones: ', $_zone.geo.country_iso_code)"

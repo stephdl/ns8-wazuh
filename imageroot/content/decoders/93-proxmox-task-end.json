@@ -55,7 +55,7 @@
         ]
       },
       {
-        "check": "string_equal($event.reason, 'OK')",
+        "check": "string_eq($event.reason, 'OK')",
         "map": [
           {
             "event.outcome": "success"
@@ -63,7 +63,7 @@
         ]
       },
       {
-        "check": "exists($event.reason) AND NOT string_equal($event.reason, 'OK')",
+        "check": "exists($event.reason) AND NOT string_eq($event.reason, 'OK')",
         "map": [
           {
             "event.outcome": "failure"

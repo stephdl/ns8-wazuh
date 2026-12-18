@@ -69,7 +69,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.dsdbChange.operation, 'Add')",
+        "check": "string_eq($_samba.dsdbChange.operation, 'Add')",
         "map": [
           {
             "event.action": "directory-object-added"
@@ -77,7 +77,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.dsdbChange.operation, 'Delete')",
+        "check": "string_eq($_samba.dsdbChange.operation, 'Delete')",
         "map": [
           {
             "event.action": "directory-object-deleted"
@@ -85,7 +85,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.dsdbChange.operation, 'Modify')",
+        "check": "string_eq($_samba.dsdbChange.operation, 'Modify')",
         "map": [
           {
             "event.action": "directory-object-modified"
@@ -93,7 +93,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.dsdbChange.operation, 'Modify') AND (exists($_samba.dsdbChange.attributes.repsTo) OR exists($_samba.dsdbChange.attributes.repsFrom) OR exists($_samba.dsdbChange.attributes.lastLogon) OR exists($_samba.dsdbChange.attributes.lastLogonTimestamp) OR exists($_samba.dsdbChange.attributes.logonCount) OR exists($_samba.dsdbChange.attributes.badPwdCount) OR exists($_samba.dsdbChange.attributes.badPasswordTime))",
+        "check": "string_eq($_samba.dsdbChange.operation, 'Modify') AND (exists($_samba.dsdbChange.attributes.repsTo) OR exists($_samba.dsdbChange.attributes.repsFrom) OR exists($_samba.dsdbChange.attributes.lastLogon) OR exists($_samba.dsdbChange.attributes.lastLogonTimestamp) OR exists($_samba.dsdbChange.attributes.logonCount) OR exists($_samba.dsdbChange.attributes.badPwdCount) OR exists($_samba.dsdbChange.attributes.badPasswordTime))",
         "map": [
           {
             "event.action": "directory-state-updated"
