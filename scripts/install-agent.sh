@@ -23,9 +23,9 @@ set -euo pipefail
 
 # Version and download place of the agent package. Renovate moves it with the manager image tag.
 # renovate: datasource=docker packageName=docker.io/wazuh/wazuh-manager
-DEFAULT_VERSION="5.0.0-rc2"
+DEFAULT_VERSION="5.0.0"
 VERSION="${WAZUH_AGENT_VERSION:-${DEFAULT_VERSION}}"
-PACKAGE_BASE="${WAZUH_PACKAGE_BASE:-https://packages-staging.xdrsiem.wazuh.info/pre-release/5.x}"
+PACKAGE_BASE="${WAZUH_PACKAGE_BASE:-https://packages.wazuh.com/production/5.x}"
 KEY_URL="https://packages.wazuh.com/key/GPG-KEY-WAZUH"
 # Version of what this script sets on the agent, apart from the module version: a module release
 # alone does not ask to update the agents. Raise it with each change on the agent side, the module

@@ -1,0 +1,23 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+exec 1>&2
+
+# Nothing to do on a module that was never configured
+[ -n "${TRAEFIK_HOST:-}" ] || exit 0
+systemctl --user is-active --quiet wazuh-indexer.service || exit 0
+
+runagent wait-setup && exit 0
+
+# The first migration was interrupted, or an older image already restarted the indexer
+echo "The indexer setup is not ready: migrating its indices again"
+services="wazuh.service wazuh-indexer.service wazuh-manager.service wazuh-dashboard.service"
+# shellcheck disable=SC2086
+runagent migrate-indices && systemctl --user restart ${services} && runagent wait-setup && exit 0
+
+echo "Error: the indexer setup is not ready, the server records no event. Run: runagent -m ${MODULE_ID} migrate-indices && runagent -m ${MODULE_ID} systemctl --user restart ${services}"
+exit 1

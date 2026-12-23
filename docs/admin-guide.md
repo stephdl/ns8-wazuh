@@ -232,7 +232,7 @@ The Update command of an agent gives the command to run as root on it. It downlo
 the module version, or of `main` on a development build:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/stephdl/ns8-wazuh/<module version>/scripts/install-agent.sh | sudo bash -s -- --update --version 5.0.0-rc2
+curl -fsSL https://raw.githubusercontent.com/stephdl/ns8-wazuh/<module version>/scripts/install-agent.sh | sudo bash -s -- --update --version 5.0.0
 ```
 
 `--update` installs `--version`, applies the settings of the script and restarts the agent. It
@@ -253,7 +253,7 @@ mail.example.com
 
 ```sh
 ansible-playbook -i inventory.ini scripts/ansible/update-agents.yml \
-    -e module_tag=1.2.0 -e wazuh_version=5.0.0-rc2
+    -e module_tag=1.2.0 -e wazuh_version=5.0.0
 ```
 
 `module_tag` is the module version on the About page. `wazuh_version` is the `--version` of the

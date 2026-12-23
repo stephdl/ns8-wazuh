@@ -70,7 +70,7 @@
         ]
       },
       {
-        "check": "exists($_samba.Authentication.clientAccount) AND NOT string_equal($_samba.Authentication.clientAccount, '')",
+        "check": "exists($_samba.Authentication.clientAccount) AND NOT string_eq($_samba.Authentication.clientAccount, '')",
         "parse|_samba.Authentication.clientAccount": [
           "CN=<user.name>,<~>",
           "cn=<user.name>,<~>",
@@ -80,7 +80,7 @@
         ]
       },
       {
-        "check": "is_string($_samba.Authentication.becameAccount) AND NOT string_equal($_samba.Authentication.becameAccount, '')",
+        "check": "is_string($_samba.Authentication.becameAccount) AND NOT string_eq($_samba.Authentication.becameAccount, '')",
         "map": [
           {
             "user.name": "$_samba.Authentication.becameAccount"
@@ -94,7 +94,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.Authentication.status, 'NT_STATUS_OK')",
+        "check": "string_eq($_samba.Authentication.status, 'NT_STATUS_OK')",
         "map": [
           {
             "event.type": [
@@ -110,7 +110,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.Authentication.status, 'NT_STATUS_OK') AND ends_with($user.name, '$')",
+        "check": "string_eq($_samba.Authentication.status, 'NT_STATUS_OK') AND ends_with($user.name, '$')",
         "map": [
           {
             "event.action": "machine-logon"
@@ -118,7 +118,7 @@
         ]
       },
       {
-        "check": "string_equal($_samba.Authentication.status, 'NT_STATUS_OK') AND regex_match($user.name, '(?i)^ldapservice$')",
+        "check": "string_eq($_samba.Authentication.status, 'NT_STATUS_OK') AND regex_match($user.name, '(?i)^ldapservice$')",
         "map": [
           {
             "event.action": "service-logon"
@@ -132,7 +132,7 @@
         ]
       },
       {
-        "check": "string_equal($event.action, 'logon') AND exists($_local_ip) AND string_equal($source.ip, $_local_ip)",
+        "check": "string_eq($event.action, 'logon') AND exists($_local_ip) AND string_eq($source.ip, $_local_ip)",
         "map": [
           {
             "event.action": "internal-logon"
@@ -140,7 +140,7 @@
         ]
       },
       {
-        "check": "exists($_samba.Authentication.status) AND NOT string_equal($_samba.Authentication.status, 'NT_STATUS_OK')",
+        "check": "exists($_samba.Authentication.status) AND NOT string_eq($_samba.Authentication.status, 'NT_STATUS_OK')",
         "map": [
           {
             "event.type": [

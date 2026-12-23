@@ -48,7 +48,7 @@
       {
         "map": [
           {
-            "_gin_ip": "trim(both, \" \")"
+            "_gin_ip": "trim()"
           },
           {
             "source.ip": "$_gin_ip"
