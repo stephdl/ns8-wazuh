@@ -5,7 +5,7 @@
     "description": "State of the indexer, of the agents and of the agent listener certificate",
     "examples": [
         {
-            "indexer": {"status": "green", "disk_used_percent": 12},
+            "indexer": {"status": "green", "disk_used_percent": 12, "setup": "ready", "content_error": ""},
             "agents": {"total": 3, "active": 2, "disconnected": 1},
             "certificate": {"expires": "2027-01-05T10:00:00+00:00", "days_left": 89}
         }
@@ -17,7 +17,9 @@
             "type": "object",
             "properties": {
                 "status": {"type": "string", "description": "green, yellow, red or unreachable"},
-                "disk_used_percent": {"type": ["integer", "null"], "description": "Disk used by the indexer data"}
+                "disk_used_percent": {"type": ["integer", "null"], "description": "Disk used by the indexer data"},
+                "setup": {"type": "string", "description": "State of the indexer setup: ready, running, failed or unreachable. No event is recorded until it is ready"},
+                "content_error": {"type": "string", "description": "Why the engine refuses the detection content, empty when it is loaded"}
             }
         },
         "agents": {

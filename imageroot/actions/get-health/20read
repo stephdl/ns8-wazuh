@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from wazuh_api import api, manager_api
 
 health = {
-    "indexer": {"status": "unreachable", "disk_used_percent": None},
+    "indexer": {"status": "unreachable", "disk_used_percent": None, "setup": "unreachable", "content_error": ""},
     "agents": {"total": None, "active": None, "disconnected": None},
     "certificate": {"expires": None, "days_left": None},
 }
@@ -26,6 +26,17 @@ try:
         health["indexer"]["disk_used_percent"] = int(allocation[0]["disk.percent"])
 except (RuntimeError, KeyError, ValueError, TypeError) as exc:
     print(f"indexer: {exc}", file=sys.stderr)
+
+# The cluster is green even when the setup is blocked or the engine refuses its content: no event is
+# recorded then. Only the admin certificate may read these indices
+try:
+    setup = api("GET", ".wazuh-setup-status/_doc/setup-status", admin_cert=True)
+    health["indexer"]["setup"] = setup.get("_source", {}).get("status", "unreachable")
+    ruleset = api("GET", ".wazuh-cti-consumers/_doc/cti:catalog:consumer:ruleset", admin_cert=True)
+    error = ruleset.get("_source", {}).get("engine_load_error") or {}
+    health["indexer"]["content_error"] = error.get("message") or ""
+except (RuntimeError, AttributeError) as exc:
+    print(f"indexer setup: {exc}", file=sys.stderr)
 
 try:
     connection = manager_api("GET", "agents/summary/status")["data"]["connection"]

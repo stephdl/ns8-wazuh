@@ -156,6 +156,12 @@ Detection rules should be loaded
     Should Be Equal    ${ruleset}[_source][status]    ready
     Should Be Empty    ${ruleset}[_source][pending_sync_phases]
 
+Indexer should be healthy
+    ${health} =    Run action    get-health
+    Should Be Equal    ${health}[indexer][status]    green
+    Should Be Equal    ${health}[indexer][setup]    ready
+    Should Be Empty    ${health}[indexer][content_error]
+
 Agent events should be indexed
     [Arguments]    ${space}    ${location}
     ${count} =    Count agent events    ${space}    ${location}
@@ -356,8 +362,7 @@ Check if the module timers are enabled
     END
 
 Check if wazuh reports its health
-    ${health} =    Run action    get-health
-    Should Be Equal    ${health}[indexer][status]    green
+    Wait Until Keyword Succeeds    15 min    15 s    Indexer should be healthy
 
 Check if the events templates keep the message field
     Use the install node
