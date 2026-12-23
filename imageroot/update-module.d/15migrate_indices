@@ -1,0 +1,18 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+set -e
+exec 1>&2
+
+# Nothing to do on a module that was never configured
+[ -n "${TRAEFIK_HOST:-}" ] || exit 0
+systemctl --user is-active --quiet wazuh-indexer.service || { echo "Warning: the indexer is stopped, its indices are not migrated"; exit 0; }
+
+# The restart rolls every stream over, and the Wazuh policy deletes an index one hour later:
+# the old indices need the retention of the module before that
+runagent provision-retention || echo "Warning: the log retention is not applied, the hourly timer tries again"
+runagent migrate-indices

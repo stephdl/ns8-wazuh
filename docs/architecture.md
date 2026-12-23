@@ -53,7 +53,7 @@ indexer heap is 2 GB. `fix-perms` turns off memory mapping of the index files wh
 | --- | --- | --- |
 | `send-findings-export.timer` | every minute | `send-findings --export` |
 | `send-findings-email.timer` | every 5 minutes | `send-findings --email`: email, admin and customer Telegram |
-| `provision-retention.timer` | every hour | `provision-retention`, then `reset-stale-indices` |
+| `provision-retention.timer` | every hour | `provision-retention` |
 
 ### Volumes
 
@@ -198,10 +198,21 @@ to the same host name.
 | Step | Does |
 | --- | --- |
 | `10migrate_rc2` | moves the volumes of a `5.0.0-rc1` module to the `5.0.0-rc2` layout, adds the dashboard certificate |
+| `15migrate_indices` | moves the indices of `5.0.0-rc2` to the layout of `5.0.0`, keeping their documents |
 | `20restart` | restarts the pod on the new images |
-| `30reset_stale_indices` | brings the state indices to the mapping of the new version, keeping their documents |
+| `30wait_setup` | waits for the indexer setup, and migrates the indices again when it is blocked |
 | `40remove_alerting_outputs` | removes the Alerting monitors of earlier versions, replaced by `send-findings` |
 | `50provision_content` | reloads decoders, rules, retention and dashboards |
+
+`15migrate_indices` does nothing once the indices have the `5.0.0` layout. The setup plugin of the
+indexer then updates their mapping by itself. While the setup is not `ready`, the server records no
+event. To repair it by hand:
+
+```sh
+runagent -m wazuh1 migrate-indices
+runagent -m wazuh1 systemctl --user restart wazuh.service wazuh-indexer.service wazuh-manager.service wazuh-dashboard.service
+runagent -m wazuh1 wait-setup
+```
 
 ## Actions
 

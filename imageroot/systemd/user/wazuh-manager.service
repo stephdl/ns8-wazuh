@@ -19,6 +19,8 @@ Type=forking
 ExecStartPre=/bin/rm -f %t/wazuh-manager.pid %t/wazuh-manager.ctr-id
 # The manager refuses certificates that are not root:wazuh-manager 0640 in a 0750 certs/ directory.
 # A bind mount keeps the owner and mode of state/, so they are copied in before the entrypoint runs.
+# The volume keeps the files of its first start, and the engine refuses the outputs of an older version:
+# the ones that hold no setting are copied from the image at each start.
 # The Server API presents the same wazuh.manager identity as the indexer connector, so it reuses that pair.
 ExecStart=/usr/bin/podman run --conmon-pidfile %t/wazuh-manager.pid \
     --cidfile %t/wazuh-manager.ctr-id --cgroups=no-conmon \
@@ -49,6 +51,9 @@ ExecStart=/usr/bin/podman run --conmon-pidfile %t/wazuh-manager.pid \
     --entrypoint /bin/bash \
     ${WAZUH_MANAGER_IMAGE} -c "\
         cd /etc/wazuh-manager && \
+        cp -a /var/wazuh-manager/data_tmp/permanent/etc/wazuh-manager/wazuh-manager.schema.json . && \
+        cp -a /var/wazuh-manager/data_tmp/permanent/etc/wazuh-manager/outputs/default/. outputs/default/ && \
+        cp -a /var/wazuh-manager/data_tmp/permanent/etc/wazuh-manager/indexer-plugins/. indexer-plugins/ && \
         install -d -o root -g wazuh-manager -m 0750 certs && \
         install -d -m 0700 ca && \
         install -m 0644 /run/ns8-certs/root-ca.pem ca/root-ca.pem && \

@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Bring the indices of Wazuh 5.0.0-rc2 to the layout that the setup plugin of 5.0.0 expects.
+# Without it the setup never finishes and the server records no event.
+# It works on the indexer of both versions, and a second run only finishes what is left.
+
+import subprocess
+import sys
+
+import wazuh_api
+from wazuh_api import api, wait_indexer
+
+wazuh_api.MEMORY_RETRY_SECONDS = 120
+
+STATES = "wazuh-states-*,wazuh-agent-*"
+# Same fields in rc2 and in 5.0.0: only the version is missing
+CONTENT = ["wazuh-threatintel-enrichments", "wazuh-threatintel-integrations", "wazuh-threatintel-filters",
+           "wazuh-threatintel-decoders", "wazuh-threatintel-rules", "wazuh-threatintel-kvdbs",
+           "wazuh-threatintel-policies", ".wazuh-settings"]
+# Its fields changed, and it only holds data that the indexer downloads again
+VULNERABILITIES = ".wazuh-threatintel-vulnerabilities"
+# The layout of 5.0.0, whatever version the module runs: the setup plugin upgrades from there
+LAYOUT = {"_meta": {"schema_version": 50000, "compat_version": 50000}}
+
+
+def log(message):
+    print(message, file=sys.stderr)
+
+
+def call(method, path, body=None):
+    # These indices are protected: only the admin certificate may change them
+    answer = api(method, path, body, admin_cert=True)
+    if isinstance(answer, dict) and "error" in answer:
+        raise RuntimeError(f"{method} {path}: {answer['error']}")
+    return answer
+
+
+def has_no_version(name):
+    """Tell whether the index exists without the version of its layout."""
+    answer = api("GET", f"{name}/_mapping", admin_cert=True)
+    if "error" in answer:
+        if answer.get("status") == 404:
+            return False
+        raise RuntimeError(f"{name}: {answer['error']}")
+    return not any(index["mappings"].get("_meta", {}).get("schema_version") for index in answer.values())
+
+
+def move_to_alias(name, existing):
+    """Copy the index to <name>-a and turn its name into an alias of the copy."""
+    copy = f"{name}-a"
+    if copy in existing:
+        call("DELETE", copy)
+        log(f"{copy}: copy of an interrupted run removed")
+    call("PUT", f"{name}/_settings", {"index.blocks.write": True})
+    call("POST", f"{name}/_clone/{copy}?wait_for_active_shards=1&timeout=120s",
+         {"settings": {"index.blocks.write": None}})
+    call("GET", f"_cluster/health/{copy}?wait_for_status=yellow&timeout=120s")
+    call("POST", f"{name},{copy}/_refresh")
+    before, after = call("GET", f"{name}/_count")["count"], call("GET", f"{copy}/_count")["count"]
+    if before != after:
+        raise RuntimeError(f"{name}: {before} documents, but {after} in the copy")
+    # One atomic call: an interruption leaves either the whole index or the whole copy
+    call("POST", "_aliases", {"actions": [
+        {"add": {"index": copy, "alias": name, "is_write_index": True}},
+        {"remove_index": {"index": name}},
+    ]})
+    log(f"{name}: {before} documents kept")
+
+
+def move_states():
+    existing = {item["index"] for item in call("GET", f"_cat/indices/{STATES}?format=json&h=index&expand_wildcards=all")}
+    names = sorted(name for name in existing if not name.endswith(("-a", "-b")))
+    if names:
+        # Paused, not stopped: wazuh.service requires the manager, so stopping it stops the indexer too
+        subprocess.run(["podman", "pause", "wazuh-manager"], stdout=subprocess.DEVNULL)
+        try:
+            for name in names:
+                move_to_alias(name, existing)
+        finally:
+            # Also after a killed run that left it paused
+            subprocess.run(["podman", "unpause", "wazuh-manager"], stdout=subprocess.DEVNULL)
+    log(f"{len(names)} state indices moved")
+
+
+def mark_content():
+    for name in CONTENT:
+        if has_no_version(name):
+            call("PUT", f"{name}/_mapping", LAYOUT)
+            log(f"{name}: marked with the 5.0.0 layout")
+    if has_no_version(VULNERABILITIES):
+        # The name is an alias, and only an index can be deleted
+        for index in call("GET", f"{VULNERABILITIES}/_mapping"):
+            call("DELETE", index)
+            log(f"{index}: removed, the indexer downloads it again")
+
+
+wait_indexer()
+try:
+    move_states()
+    mark_content()
+except RuntimeError as exc:
+    sys.exit(f"the indices are not migrated: {exc}")

@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Wait for the setup plugin of the indexer after a start, and fail when it cannot finish.
+# The indexer reports a green cluster before, but it records no event until its setup is ready.
+
+import sys
+import time
+from datetime import datetime, timezone
+
+from wazuh_api import api, wait_indexer
+
+TIMEOUT = 900
+CONTENT = ("wazuh-threatintel-", ".wazuh-")
+
+
+def setup_status():
+    """Return the status written since the indexer started, or an empty string."""
+    stats = api("GET", "_nodes/_local/stats/jvm?filter_path=nodes.*.jvm")
+    jvm = next(iter(stats.get("nodes", {}).values()), {}).get("jvm", {})
+    started = (jvm.get("timestamp", 0) - jvm.get("uptime_in_millis", 0)) / 1000
+    status = api("GET", ".wazuh-setup-status/_doc/setup-status", admin_cert=True).get("_source", {})
+    stamp = status.get("timestamp", "")[:19]
+    # The plugin writes the document again at each start: the one of the previous run does not count
+    if not stamp or started <= 0 or \
+            datetime.fromisoformat(stamp).replace(tzinfo=timezone.utc).timestamp() < started:
+        return ""
+    return status.get("status", "")
+
+
+def waiting_content():
+    """Return the content indices that the setup plugin wants to rebuild."""
+    answer = api("GET", ".wazuh-setup-status/_search?size=100&q=status:rebuild_required", admin_cert=True)
+    # The plugin rebuilds the state indices by itself, so they do not count
+    return sorted(hit["_id"] for hit in answer.get("hits", {}).get("hits", []) if hit["_id"].startswith(CONTENT))
+
+
+wait_indexer()
+deadline = time.monotonic() + TIMEOUT
+status, blocked = "", []
+while time.monotonic() < deadline:
+    try:
+        status = setup_status()
+        if status == "ready":
+            sys.exit(0)
+        if status == "failed":
+            sys.exit("the indexer setup failed")
+        if status == "running":
+            waiting = waiting_content()
+            # The content waits for the setup and the setup for the content: twice the same list means for ever
+            if waiting and waiting == blocked:
+                sys.exit(f"the indexer setup is blocked by {', '.join(waiting)}")
+            blocked = waiting
+    except RuntimeError as exc:
+        print(exc, file=sys.stderr)
+    time.sleep(30 if blocked else 10)
+sys.exit(f"the indexer setup did not finish, its status is {status or 'unknown'}")
