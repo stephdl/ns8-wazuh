@@ -236,7 +236,8 @@ curl -fsSL https://raw.githubusercontent.com/stephdl/ns8-wazuh/<module version>/
 ```
 
 `--update` installs `--version`, applies the settings of the script and restarts the agent. It
-keeps the key and the enrollment. After an update, the Setup outdated tag can stay up to an hour.
+keeps the key and the enrollment. The package is replaced when its content differs, because a release
+candidate and the final release can have the same version number. After an update, the Setup outdated tag can stay up to an hour.
 
 #### Many agents: Ansible
 

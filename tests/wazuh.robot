@@ -77,11 +77,22 @@ Open the module page
     # The page lists through a task: let it fill the table before the shot
     Sleep    5s
 
+Status of agent should be
+    [Arguments]    ${name}    ${expected}
+    ${result} =    Run action    list-agents
+    ${statuses} =    Evaluate    [a['status'] for a in $result['agents'] if a['name'] == '${name}']
+    Should Be Equal    ${statuses}    ${{ ['${expected}'] }}
+
 Agent status should be
     [Arguments]    ${expected}
-    ${result} =    Run action    list-agents
-    ${statuses} =    Evaluate    [a['status'] for a in $result['agents'] if a['name'] == '${AGENT_NAME}']
-    Should Be Equal    ${statuses}    ${{ ['${expected}'] }}
+    Status of agent should be    ${AGENT_NAME}    ${expected}
+
+Update the agent
+    [Arguments]    ${version}
+    ${output}  ${stderr}  ${rc} =    Execute Command    bash /root/install-agent.sh --update --version ${version}
+    ...    return_rc=True  return_stderr=True
+    Should Be Equal As Integers    ${rc}  0    ${stderr}
+    RETURN    ${stderr}
 
 Agent setup should be current
     ${result} =    Run action    list-agents
@@ -239,6 +250,27 @@ Check if the update keeps the data and the server still records
         Should Be True    ${count} >= ${rc2_counts}[${index}]    ${index}: ${rc2_counts}[${index}] documents before, ${count} after
     END
     Wait Until Keyword Succeeds    10 min    5 s    A new journal line should be indexed
+
+Check if the rc2 agent moves to the final package
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    Wait Until Keyword Succeeds    2 min    10 s    Status of agent should be    ${RC2_AGENT}    active
+    ${agents} =    Run action    list-agents
+    ${outdated} =    Evaluate    [a['setup_outdated'] for a in $agents['agents'] if a['name'] == '${RC2_AGENT}']
+    Should Be Equal    ${outdated}    ${{ [True] }}
+    Use the install node
+    Put File    ${AGENT_SCRIPT}    /root/install-agent.sh    mode=0700
+    # The version is 5.0.0-1 for both packages, only their content differs
+    ${binary} =    Execute Command    sha256sum /var/ossec/bin/wazuh-agentd
+    ${key} =    Execute Command    sha256sum /var/ossec/etc/client.keys
+    ${stderr} =    Update the agent    ${agents}[package_version]
+    Should Contain    ${stderr}    another build of the same version
+    ${new_binary} =    Execute Command    sha256sum /var/ossec/bin/wazuh-agentd
+    ${new_key} =    Execute Command    sha256sum /var/ossec/etc/client.keys
+    Should Not Be Equal    ${binary}    ${new_binary}
+    Should Be Equal    ${key}    ${new_key}
+    ${stderr} =    Update the agent    ${agents}[package_version]
+    Should Contain    ${stderr}    the package is kept
+    Wait Until Keyword Succeeds    2 min    10 s    Status of agent should be    ${RC2_AGENT}    active
 
 Check if the rc2 agent can be removed
     # The next cases expect a node without an agent
