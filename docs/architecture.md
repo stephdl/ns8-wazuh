@@ -41,7 +41,7 @@ The agent always connects to the server. The server never opens a connection to 
 | `wazuh-indexer` | `docker.io/wazuh/wazuh-indexer` | Wazuh engine: decodes the lines, runs the rules, stores events and findings |
 | `wazuh-dashboard` | `docker.io/wazuh/wazuh-dashboard` | web interface, dashboards |
 
-The three images are pinned to `5.0.0-rc2` in `build-images.sh`.
+The three images are pinned to `5.0.0` in `build-images.sh`.
 
 ### Systemd units
 

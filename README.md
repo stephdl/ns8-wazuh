@@ -5,8 +5,8 @@ Wazuh agents on your servers send their logs to it. The server decodes them, rai
 keeps everything searchable for a year by default. New alerts go out by email, Telegram or to an
 HTTPS address.
 
-Run it on its own node, outside the clusters it watches. For now the module runs Wazuh
-`5.0.0-rc2`, a release candidate. The plan and the open points are in [docs/PLAN.md](docs/PLAN.md).
+Run it on its own node, outside the clusters it watches. The module runs Wazuh `5.0.0`.
+The plan and the open points are in [docs/PLAN.md](docs/PLAN.md).
 
 ```mermaid
 flowchart LR
