@@ -40,8 +40,9 @@ jobs:
       # (wazuh), shared with ns8-wazuh-postgresql. Sed it together with
       # this value if this repo is cloned into a differently named module.
       image_name: wazuh
-      # update installs the last release, configures it, then upgrades it to the image under test
-      scenarios: '["install","update"]'
+      # The update scenario is off: release 1.3.4 pulls rc2 image tags that Docker Hub deleted.
+      # Slice 2 of issue 100 brings it back
+      scenarios: '["install"]'
       ui_tests_strategy: ${{ github.event.inputs.ui_tests == 'true' && 'always' || 'on_renovate_ui_change' }}
       debug_shell: ${{ github.event.inputs.debug_shell == 'true' }}
       # vm_mem: 12288                 # guest memory, MiB
