@@ -162,6 +162,26 @@ same_package() {
     [ -n "${new}" ] && [ "${new}" = "${old}" ]
 }
 
+# A deb carries no signature: the index of the repository does, and it lists the SHA-256 of each package.
+# apt checks it in a temporary directory, so the host never gets the Wazuh repository
+check_deb() {
+    local file="$1" dir="${WORKDIR}/apt" expected
+    local -a apt_options=(-o "Dir::Etc::sourcelist=${dir}/wazuh.list" -o "Dir::Etc::sourceparts=/dev/null"
+        -o "Dir::State::lists=${dir}/lists" -o "Dir::Cache=${dir}/cache" -o "APT::Sandbox::User=root")
+    mkdir -p "${dir}/lists/partial" "${dir}/cache/archives/partial"
+    curl -fsSL --retry 3 -o "${dir}/wazuh.asc" "${KEY_URL}" || die "cannot download the Wazuh public key"
+    echo "deb [arch=${package_arch} signed-by=${dir}/wazuh.asc] ${PACKAGE_BASE}/apt stable main" > "${dir}/wazuh.list"
+    apt-get "${apt_options[@]}" -qq update >&2 || die "the signature of the Wazuh repository is not valid"
+    # One paragraph per package, the file name holds the version and the architecture
+    expected="$(apt-cache "${apt_options[@]}" show wazuh-agent 2>/dev/null \
+        | awk -v RS= -v name="/${default_url##*/}\n" 'index($0 "\n", name) { print }' \
+        | sed -n 's/^SHA256: //p' | head -n 1)"
+    [ -n "${expected}" ] || die "the Wazuh repository does not list ${default_url##*/}, use --sha256 to check it"
+    printf '%s  %s\n' "${expected}" "${file}" | sha256sum -c - >/dev/null 2>&1 \
+        || die "the package is not the one signed by Wazuh"
+    say "Signature checked."
+}
+
 PACKAGE_REPLACED=0
 
 install_package() {
@@ -194,9 +214,10 @@ install_package() {
         # Without --replacepkgs rpm refuses another package of the same version
         rpm -U --replacepkgs "${file}"
     else
-        # The signature of a deb is in the metadata of the repository, which is not public for a pre-release
-        if [ -z "${SHA256}" ]; then
-            say "Warning: this deb is not checked. It comes from the Wazuh server over HTTPS. Use --sha256 to check it."
+        if [ -z "${SHA256}" ] && [ "${PACKAGE_URL}" = "${default_url}" ]; then
+            check_deb "${file}"
+        elif [ -z "${SHA256}" ]; then
+            say "Warning: this deb is not checked, it does not come from the Wazuh repository. Use --sha256 to check it."
         fi
         if [ "${UPDATE}" -eq 1 ] && same_package "${file}"; then
             say "The agent already runs this package, the package is kept."
