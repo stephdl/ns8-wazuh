@@ -491,6 +491,28 @@ api-cli run module/wazuh1/renew-certificates --data '{}'
 
 Let's Encrypt only covers the dashboard.
 
+## Update from 5.0.0-rc2
+
+Release 1.3.4 and the ones just before run Wazuh `5.0.0-rc2`. The next release runs the final
+`5.0.0`. The update moves the data of the server to the new layout. It is not tested from
+`5.0.0-rc1`: install a new server instead.
+
+1. Take a snapshot of the virtual machine, or run a backup. There is no way back after the update.
+2. Update the module from the Software center. It takes about 5 minutes. The logs received while the
+   server restarts and loads its rules, 2 to 4 minutes, are lost. The old events, the findings and
+   the inventory stay.
+3. After about 10 minutes, open the Status page. It must show no message about the indexer. If it
+   does, follow [Troubleshooting](#troubleshooting).
+4. Update each agent that shows Setup outdated, with its [Update command](#update-the-agents). An
+   agent that still runs rc2 keeps sending its logs, so this can wait.
+5. Install the `5.0.0` package over the old one on the Windows and macOS agents. The Agents page
+   never marks them.
+6. Run a new backup. A backup made on `5.0.0-rc2` needs the images of that version, and Docker Hub
+   no longer offers them.
+
+An update of a stopped module does not move the data. Start the module, then run the commands of
+[Troubleshooting](#troubleshooting).
+
 ## Backup, restore and clone
 
 The NS8 backup covers the module: a snapshot of the events, findings and dashboards, plus the
