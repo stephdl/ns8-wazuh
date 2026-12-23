@@ -420,6 +420,9 @@ Check if an agent on the same node can enroll
     ...    return_rc=True  return_stderr=True
     Execute Command    rm -f /root/robot.token
     Should Be Equal As Integers    ${rc}  0    ${stderr}
+    Should Contain    ${stderr}    Signature checked.
+    ${sources} =    Execute Command    grep -rl packages.wazuh.com /etc/apt/sources.list.d /etc/yum.repos.d 2>/dev/null
+    Should Be Empty    ${sources}
     Wait Until Keyword Succeeds    2 min    10 s    Agent status should be    active
 
 Check if the host name is locked by the agent

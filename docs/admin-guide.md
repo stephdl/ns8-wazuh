@@ -163,8 +163,8 @@ Options go after `bash -s --`:
   and underscores only.
 - `--group GROUP`: customer of the server. The token already gives one.
 - `--version VERSION`, `--package-url URL`: install another agent package.
-- `--sha256 HASH`: expected package checksum. The rpm signature is always checked, a deb only
-  with this option.
+- `--sha256 HASH`: expected package checksum. The signature of Wazuh is always checked, except for a
+  deb given with `--package-url`: use this option for it.
 - `--no-start`: configure the agent without starting it.
 - `--force`: enroll again an agent that has a key, for example after a revoke.
 - `--update`: update an enrolled agent, no token needed. Not with `--force`.
