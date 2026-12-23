@@ -11,18 +11,13 @@ ${AGENT_SCRIPT}      ${CURDIR}/../scripts/install-agent.sh
 ${CLUSTER_USER}      admin
 ${CLUSTER_PASSWORD}  Nethesis,1234
 ${SCREENSHOTS}       ${OUTPUT DIR}/browser/screenshot
-# install tests the image on a clean node. update starts from the last release of the stephdl forge,
-# the version the deployed servers run, then upgrades it below.
+# install tests the image on a clean node. update starts from release 1.3.4, the last one with
+# Wazuh 5.0.0-rc2, then upgrades it below. A fixed release: the next ones no longer hold rc2 data.
 ${SCENARIO}          install
+${RC2_RELEASE}       1.3.4
+${RC2_AGENT}         rc2-agent
 
 *** Keywords ***
-Enable the stephdl forge
-    # The module is published there, not in the default NS8 repositories
-    ${rc} =    Execute Command
-    ...    api-cli run add-repository --data '{"name":"stephdl","url":"https://forge.de-labrusse.fr/ns8/updates/","status":true}'
-    ...    return_rc=True  return_stdout=False
-    Should Be Equal As Integers    ${rc}  0
-
 Use the install node
     # Commands on the node of the module: runagent, ss, the agent. The leader runs the cluster actions.
     Switch Connection    install
@@ -118,13 +113,37 @@ Agent inventory should be indexed
     ${count} =    Evaluate    json.loads($output)['count']    modules=json
     Should Be True    ${count} > 0
 
+Read the indexer
+    [Arguments]    ${path}
+    ${output} =    Execute Command
+    ...    runagent -m ${module_id} podman exec wazuh-indexer curl -sk --cert config/certs/admin.pem --key config/certs/admin-key.pem 'https://localhost:9200/${path}'
+    ${answer} =    Evaluate    json.loads($output)    modules=json
+    RETURN    ${answer}
+
+Count documents
+    [Arguments]    ${index}
+    ${answer} =    Read the indexer    ${index}/_count
+    RETURN    ${answer}[count]
+
+Index should hold documents
+    [Arguments]    ${index}
+    ${count} =    Count documents    ${index}
+    Should Be True    ${count} > 0
+
+A new journal line should be indexed
+    # A new line at each try: the ones received while the decoders load are lost
+    ${stamp} =    Evaluate    time.time_ns()    modules=time
+    Execute Command    logger -t sshd 'update check ${stamp}'
+    Sleep    45 s
+    ${count} =    Execute Command
+    ...    runagent -m ${module_id} export-events --from now-1h --contains 'update check ${stamp}' --count
+    Should Be True    ${count} > 0
+
 Detection rules should be loaded
     # The indexer refuses the rules that use a field missing from the events templates, the phases stay pending
-    ${output} =    Execute Command
-    ...    runagent -m ${module_id} podman exec wazuh-indexer curl -sk --cert config/certs/admin.pem --key config/certs/admin-key.pem 'https://localhost:9200/.wazuh-cti-consumers/_doc/cti:catalog:consumer:ruleset'
-    ${ruleset} =    Evaluate    json.loads($output)['_source']    modules=json
-    Should Be Equal    ${ruleset}[status]    ready
-    Should Be Empty    ${ruleset}[pending_sync_phases]
+    ${ruleset} =    Read the indexer    .wazuh-cti-consumers/_doc/cti:catalog:consumer:ruleset
+    Should Be Equal    ${ruleset}[_source][status]    ready
+    Should Be Empty    ${ruleset}[_source][pending_sync_phases]
 
 Agent events should be indexed
     [Arguments]    ${space}    ${location}
@@ -139,18 +158,26 @@ Exported journal lines should be
 
 *** Test Cases ***
 Check if wazuh is installed correctly
-    Use the leader
     IF    '${SCENARIO}' == 'update'
-        Enable the stephdl forge
-        ${image} =    Set Variable    wazuh
+        Use the install node
+        Put File    ${CURDIR}/rc2-mirror.sh    /root/rc2-mirror.sh    mode=0700
+        ${output}  ${stderr}  ${rc} =    Execute Command    /root/rc2-mirror.sh up
+        ...    return_rc=True  return_stderr=True
+        Should Be Equal As Integers    ${rc}  0    ${stderr}
+        ${image} =    Set Variable    ghcr.io/stephdl/wazuh:${RC2_RELEASE}
     ELSE
         ${image} =    Set Variable    ${IMAGE_URL}
     END
+    Use the leader
     ${output}  ${rc} =    Execute Command    add-module ${image} ${INSTALL_NODE}
     ...    return_rc=True
     Should Be Equal As Integers    ${rc}  0
     &{output} =    Evaluate    ${output}
     Set Suite Variable    ${module_id}    ${output.module_id}
+    IF    '${SCENARIO}' == 'update'
+        Use the install node
+        Execute Command    /root/rc2-mirror.sh down
+    END
 
 Check if the secrets are not readable by other users
     Use the install node
@@ -164,8 +191,33 @@ Check if wazuh can be configured
     Run action    configure-module
     ...    {"host":"${TEST_HOST}","admin_password":"${ADMIN_PASSWORD}","lets_encrypt":false,"ldap_domain":"","ldap_admin_group":"","index_unclassified_events":false,"export_url":"","notify_enabled":false}
 
+Check if an rc2 agent fills the rc2 server
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    Run action    configure-module
+    ...    {"host":"${TEST_HOST}","lets_encrypt":false,"ldap_domain":"","ldap_admin_group":"","index_unclassified_events":true,"export_url":"","notify_enabled":false}
+    ${token} =    Run action    get-enrollment-token    {"max_uses":1,"description":"rc2","group":"robot"}
+    Use the install node
+    Execute Command    grep -q '${TEST_HOST}' /etc/hosts || echo '127.0.0.1 ${TEST_HOST}' >> /etc/hosts
+    Execute Command    umask 077; printf '%s' '${token}[token]' > /root/robot.token
+    ${output}  ${stderr}  ${rc} =    Execute Command
+    ...    curl -fsSL https://raw.githubusercontent.com/stephdl/ns8-wazuh/${RC2_RELEASE}/scripts/install-agent.sh | bash -s -- --token-file /root/robot.token --name ${RC2_AGENT} --group robot
+    ...    return_rc=True  return_stderr=True
+    Execute Command    rm -f /root/robot.token
+    Should Be Equal As Integers    ${rc}  0    ${stderr}
+    FOR    ${index}    IN    wazuh-states-sca    wazuh-states-fim-files
+        Wait Until Keyword Succeeds    20 min    20 s    Index should hold documents    ${index}
+    END
+    Wait Until Keyword Succeeds    10 min    5 s    A new journal line should be indexed
+
 Check if wazuh updates to the image under test
     Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    Use the install node
+    ${sca} =    Count documents    wazuh-states-sca
+    ${fim} =    Count documents    wazuh-states-fim-files
+    ${events} =    Count documents    wazuh-events-v5-*
+    Set Suite Variable    ${rc2_counts}    ${{ {'wazuh-states-sca': $sca, 'wazuh-states-fim-files': $fim, 'wazuh-events-v5-*': $events} }}
+    ${start} =    Execute Command    date +%s
+    Set Suite Variable    ${update_start}    ${start}
     Use the leader
     ${rc} =    Execute Command
     ...    api-cli run update-module --data '{"force":true,"module_url":"${IMAGE_URL}","instances":["${module_id}"]}'
@@ -174,6 +226,33 @@ Check if wazuh updates to the image under test
     Use the install node
     ${env} =    Execute Command    runagent -m ${module_id} printenv IMAGE_URL
     Should Be Equal    ${env}    ${IMAGE_URL}
+
+Check if the update keeps the data and the server still records
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    Use the install node
+    ${failed} =    Execute Command    journalctl -q --since @${update_start} -t agent@${module_id} | grep 'has failed'
+    Should Be Empty    ${failed}
+    ${setup} =    Read the indexer    .wazuh-setup-status/_doc/setup-status
+    Should Be Equal    ${setup}[_source][status]    ready    ${setup}
+    FOR    ${index}    IN    @{rc2_counts}
+        ${count} =    Count documents    ${index}
+        Should Be True    ${count} >= ${rc2_counts}[${index}]    ${index}: ${rc2_counts}[${index}] documents before, ${count} after
+    END
+    Wait Until Keyword Succeeds    10 min    5 s    A new journal line should be indexed
+
+Check if the rc2 agent can be removed
+    # The next cases expect a node without an agent
+    Skip If    '${SCENARIO}' != 'update'    scenario is ${SCENARIO}, nothing to update
+    ${agents} =    Run action    list-agents
+    ${ids} =    Evaluate    [a['id'] for a in $agents['agents'] if a['name'] == '${RC2_AGENT}']
+    Run action    remove-agent    {"id":"${ids}[0]"}
+    Use the install node
+    ${rc} =    Execute Command
+    ...    systemctl disable --now wazuh-agent; if command -v dpkg; then DEBIAN_FRONTEND=noninteractive apt-get purge -y wazuh-agent; else rpm -e wazuh-agent; fi && rm -rf /var/ossec
+    ...    return_rc=True  return_stdout=False
+    Should Be Equal As Integers    ${rc}  0
+    Run action    configure-module
+    ...    {"host":"${TEST_HOST}","lets_encrypt":false,"ldap_domain":"","ldap_admin_group":"","index_unclassified_events":false,"export_url":"","notify_enabled":false}
 
 Check if wazuh configuration reads back
     ${config} =    Run action    get-configuration
