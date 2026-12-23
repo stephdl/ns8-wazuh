@@ -118,6 +118,14 @@ Agent inventory should be indexed
     ${count} =    Evaluate    json.loads($output)['count']    modules=json
     Should Be True    ${count} > 0
 
+Detection rules should be loaded
+    # The indexer refuses the rules that use a field missing from the events templates, the phases stay pending
+    ${output} =    Execute Command
+    ...    runagent -m ${module_id} podman exec wazuh-indexer curl -sk --cert config/certs/admin.pem --key config/certs/admin-key.pem 'https://localhost:9200/.wazuh-cti-consumers/_doc/cti:catalog:consumer:ruleset'
+    ${ruleset} =    Evaluate    json.loads($output)['_source']    modules=json
+    Should Be Equal    ${ruleset}[status]    ready
+    Should Be Empty    ${ruleset}[pending_sync_phases]
+
 Agent events should be indexed
     [Arguments]    ${space}    ${location}
     ${count} =    Count agent events    ${space}    ${location}
@@ -239,6 +247,17 @@ Check if the module timers are enabled
 Check if wazuh reports its health
     ${health} =    Run action    get-health
     Should Be Equal    ${health}[indexer][status]    green
+
+Check if the events templates keep the message field
+    Use the install node
+    ${output} =    Execute Command
+    ...    runagent -m ${module_id} podman exec wazuh-indexer curl -sk -u 'admin:${ADMIN_PASSWORD}' https://localhost:9200/_index_template/wazuh-events-v5-applications-template
+    ${message} =    Evaluate    json.loads($output)['index_templates'][0]['index_template']['template']['mappings']['properties']['message']    modules=json
+    Should Be Equal    ${message}[type]    match_only_text
+
+Check if all the detection rules are loaded
+    Use the install node
+    Wait Until Keyword Succeeds    20 min    30 s    Detection rules should be loaded
 
 Check if the administrator can log in
     Use the install node

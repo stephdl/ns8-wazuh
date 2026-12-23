@@ -64,13 +64,9 @@ def search_words_in_message():
         template = item["index_template"]
         body = template.setdefault("template", {})
         query = body.setdefault("settings", {}).setdefault("index", {}).setdefault("query", {})
-        properties = body.get("mappings", {}).get("properties", {})
-        # A 5.0.0 pre-release turned message into a keyword here, it would hide the upstream text mapping
-        stale = properties.get("message", {}).get("type") == "keyword"
-        if extra <= set(query.get("default_field", [])) and not stale:
+        if extra <= set(query.get("default_field", [])):
             continue
         query["default_field"] = sorted(set(query.get("default_field", [])) | extra)
-        properties.pop("message", None)
         checked(api("PUT", f"_index_template/{item['name']}", template), item["name"])
 
 
