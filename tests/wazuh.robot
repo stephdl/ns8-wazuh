@@ -253,7 +253,9 @@ Check if the update keeps the data and the server still records
     Should Be Equal    ${setup}[_source][status]    ready    ${setup}
     FOR    ${index}    IN    @{rc2_counts}
         ${count} =    Count documents    ${index}
-        Should Be True    ${count} >= ${rc2_counts}[${index}]    ${index}: ${rc2_counts}[${index}] documents before, ${count} after
+        # The agent reports the files deleted meanwhile, a lost index would miss far more
+        ${lowest} =    Evaluate    $rc2_counts[$index] * (0.99 if $index == 'wazuh-states-fim-files' else 1)
+        Should Be True    ${count} >= ${lowest}    ${index}: ${rc2_counts}[${index}] documents before, ${count} after
     END
     Wait Until Keyword Succeeds    10 min    5 s    A new journal line should be indexed
 
