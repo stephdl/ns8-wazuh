@@ -33,6 +33,26 @@
         />
       </cv-column>
     </cv-row>
+    <cv-row v-if="isIndexerBroken">
+      <cv-column>
+        <NsInlineNotification
+          kind="error"
+          :title="$t('status.indexer_broken_title')"
+          :description="$t('status.indexer_broken_description')"
+          :showCloseButton="false"
+        />
+      </cv-column>
+    </cv-row>
+    <cv-row v-else-if="isIndexerStarting">
+      <cv-column>
+        <NsInlineNotification
+          kind="warning"
+          :title="$t('status.indexer_starting_title')"
+          :description="$t('status.indexer_starting_description')"
+          :showCloseButton="false"
+        />
+      </cv-column>
+    </cv-row>
     <cv-row v-if="error.getHealth">
       <cv-column>
         <NsInlineNotification
@@ -501,6 +521,15 @@ export default {
       return (
         !!this.health.indexer && this.health.indexer.disk_used_percent >= 80
       );
+    },
+    isIndexerBroken() {
+      const indexer = this.health.indexer;
+      return (
+        !!indexer && (indexer.setup === "failed" || !!indexer.content_error)
+      );
+    },
+    isIndexerStarting() {
+      return !!this.health.indexer && this.health.indexer.setup === "running";
     },
     indexerTitle() {
       return this.health.indexer

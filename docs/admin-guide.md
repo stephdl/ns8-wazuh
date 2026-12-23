@@ -510,11 +510,21 @@ The agents keep running on the servers. Remove them there.
 
 ## Troubleshooting
 
-`get-health` returns what the Status page shows: the indexer state and disk use, the number of
+`get-health` returns what the Status page shows: the indexer state, setup and disk use, the number of
 agents, active and disconnected, and the expiry of the agent certificate.
 
 ```sh
 api-cli run module/wazuh1/get-health
+```
+
+The Status page says that the indexer is not ready: the server does not record new events. `setup`
+is `failed`, or `content_error` tells why the detection rules are refused. `running` is normal for a
+few minutes after a start. After 15 minutes, or when it is `failed`, repair the indexer. It restarts,
+and its documents stay:
+
+```sh
+runagent -m wazuh1 migrate-indices
+runagent -m wazuh1 systemctl --user restart wazuh.service wazuh-indexer.service wazuh-manager.service wazuh-dashboard.service
 ```
 
 An agent stays disconnected: check from the agent that the host name resolves and that TCP 1514,
