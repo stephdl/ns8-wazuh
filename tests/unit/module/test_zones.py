@@ -24,6 +24,11 @@ def test_customer_of_drops_default():
     assert zones.customer_of(["acme", "default"]) == "acme"
 
 
+def test_customer_of_keeps_a_group_that_only_starts_with_default():
+    assert zones.customer_of(["default-acme"]) == "default-acme"
+    assert zones.customer_of(["default", "default-acme"]) == "default-acme"
+
+
 def test_customer_of_several_groups():
     assert zones.customer_of(["acme", "default", "beta"]) == "acme,beta"
 

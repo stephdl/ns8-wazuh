@@ -90,6 +90,16 @@ def test_backend_connection():
     assert authc["http_authenticator"] == {"type": "basic", "challenge": False}
 
 
+def test_domain_is_an_http_ldap_backend():
+    authc, authz = ldap_of(sec.build_security_config(default_config(), domain("rfc2307"), CLAUSE))
+    assert authc["http_enabled"] is True
+    assert authc["transport_enabled"] is False
+    assert authc["authentication_backend"]["type"] == "ldap"
+    assert authz["http_enabled"] is True
+    assert authz["transport_enabled"] is False
+    assert authz["authorization_backend"]["type"] == "ldap"
+
+
 def test_domain_keeps_the_default_entries():
     document = sec.build_security_config(default_config(), domain("ad"), CLAUSE)
     dynamic = document["config"]["dynamic"]

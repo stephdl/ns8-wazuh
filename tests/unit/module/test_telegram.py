@@ -212,6 +212,9 @@ def test_request_http_error_carries_the_description(monkeypatch):
         tg._call("tok", "m", {}, 30)
     assert raised.value.status == 400
     assert raised.value.description == "Bad Request: chat not found"
+    # The URL of the request holds the token: it must not show in a traceback
+    assert raised.value.__cause__ is None
+    assert raised.value.__suppress_context__
 
 
 def test_request_http_error_carries_retry_after(monkeypatch):
@@ -268,3 +271,10 @@ def test_send_stops_at_five_messages(monkeypatch):
     tg.send("tok", "1", "\n".join(str(n) * 4000 for n in range(1, 8)))
     texts = [call[2]["text"] for call in seen]
     assert texts == ["1" * 4000, "2" * 4000, "3" * 4000, "4" * 4000, "… more in the dashboard."]
+
+
+def test_send_exactly_five_messages_are_all_sent(monkeypatch):
+    seen = faked_calls(monkeypatch, [None] * 5)
+    tg.send("tok", "1", "\n".join(str(n) * 4000 for n in range(1, 6)))
+    texts = [call[2]["text"] for call in seen]
+    assert texts == ["1" * 4000, "2" * 4000, "3" * 4000, "4" * 4000, "5" * 4000]
