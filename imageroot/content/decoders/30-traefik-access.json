@@ -53,7 +53,7 @@
         ]
       },
       {
-        "check": "exists($_ua) AND NOT string_equal($_ua, '-')",
+        "check": "exists($_ua) AND NOT string_eq($_ua, '-')",
         "map": [
           {
             "user_agent.original": "$_ua"

@@ -18,7 +18,7 @@ import time
 import agent
 import yaml
 
-CONFIG_DIR = "/usr/share/wazuh-indexer/config/opensearch-security"
+CONFIG_DIR = "/usr/share/wazuh-indexer/config/wazuh-indexer-security"
 
 
 def podman_exec(args, stdin=None):

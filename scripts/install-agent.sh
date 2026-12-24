@@ -23,14 +23,14 @@ set -euo pipefail
 
 # Version and download place of the agent package. Renovate moves it with the manager image tag.
 # renovate: datasource=docker packageName=docker.io/wazuh/wazuh-manager
-DEFAULT_VERSION="5.0.0-rc2"
+DEFAULT_VERSION="5.0.0"
 VERSION="${WAZUH_AGENT_VERSION:-${DEFAULT_VERSION}}"
-PACKAGE_BASE="${WAZUH_PACKAGE_BASE:-https://packages-staging.xdrsiem.wazuh.info/pre-release/5.x}"
+PACKAGE_BASE="${WAZUH_PACKAGE_BASE:-https://packages.wazuh.com/production/5.x}"
 KEY_URL="https://packages.wazuh.com/key/GPG-KEY-WAZUH"
 # Version of what this script sets on the agent, apart from the module version: a module release
 # alone does not ask to update the agents. Raise it with each change on the agent side, the module
 # shows the agents with an older one as outdated. It must stay above 1.2.0, shipped by module 1.1.3.
-AGENT_SETUP="1.2.1"
+AGENT_SETUP="1.2.2"
 
 INSTALL_DIR=/var/ossec
 CONFIG="${INSTALL_DIR}/etc/ossec.conf"
@@ -149,6 +149,41 @@ installed_version() {
     fi
 }
 
+# A pre-release and the final package have the same version, 5.0.0-1 for both: compare their content
+same_package() {
+    local new old
+    if [ "${family}" = rpm ]; then
+        new="$(rpm -qp --qf '%{SIGMD5}' "$1" 2>/dev/null)" || return 1
+        old="$(rpm -q --qf '%{SIGMD5}' wazuh-agent 2>/dev/null)" || return 1
+    else
+        new="$(dpkg-deb --ctrl-tarfile "$1" 2>/dev/null | tar -xO ./md5sums 2>/dev/null | md5sum)" || return 1
+        old="$(md5sum < /var/lib/dpkg/info/wazuh-agent.md5sums 2>/dev/null)" || return 1
+    fi
+    [ -n "${new}" ] && [ "${new}" = "${old}" ]
+}
+
+# A deb carries no signature: the index of the repository does, and it lists the SHA-256 of each package.
+# apt checks it in a temporary directory, so the host never gets the Wazuh repository
+check_deb() {
+    local file="$1" dir="${WORKDIR}/apt" expected
+    local -a apt_options=(-o "Dir::Etc::sourcelist=${dir}/wazuh.list" -o "Dir::Etc::sourceparts=/dev/null"
+        -o "Dir::State::lists=${dir}/lists" -o "Dir::Cache=${dir}/cache" -o "APT::Sandbox::User=root")
+    mkdir -p "${dir}/lists/partial" "${dir}/cache/archives/partial"
+    curl -fsSL --retry 3 -o "${dir}/wazuh.asc" "${KEY_URL}" || die "cannot download the Wazuh public key"
+    echo "deb [arch=${package_arch} signed-by=${dir}/wazuh.asc] ${PACKAGE_BASE}/apt stable main" > "${dir}/wazuh.list"
+    apt-get "${apt_options[@]}" -qq update >&2 || die "the signature of the Wazuh repository is not valid"
+    # One paragraph per package, the file name holds the version and the architecture
+    expected="$(apt-cache "${apt_options[@]}" show wazuh-agent 2>/dev/null \
+        | awk -v RS= -v name="/${default_url##*/}\n" 'index($0 "\n", name) { print }' \
+        | sed -n 's/^SHA256: //p' | head -n 1)"
+    [ -n "${expected}" ] || die "the Wazuh repository does not list ${default_url##*/}, use --sha256 to check it"
+    printf '%s  %s\n' "${expected}" "${file}" | sha256sum -c - >/dev/null 2>&1 \
+        || die "the package is not the one signed by Wazuh"
+    say "Signature checked."
+}
+
+PACKAGE_REPLACED=0
+
 install_package() {
     if [ -x "${INSTALL_DIR}/bin/wazuh-agentd" ] && [ "${UPDATE}" -ne 1 ]; then
         say "The agent is already installed, the package is not downloaded again."
@@ -170,26 +205,28 @@ install_package() {
         # The rpm carries a signature made with the public Wazuh key
         curl -fsSL --retry 3 -o "${WORKDIR}/wazuh.gpg" "${KEY_URL}" || die "cannot download the Wazuh public key"
         rpm --import "${WORKDIR}/wazuh.gpg"
-        rpm -K "${file}" 2>&1 | grep -q "digests signatures OK" || die "the signature of the package is not valid"
+        LC_ALL=C rpm -K "${file}" 2>&1 | grep -q "digests signatures OK" || die "the signature of the package is not valid"
         say "Signature checked."
-        # Image tags and package versions differ (5.0.0-rc1 is the package 5.0.0-1): compare the package itself
-        if [ "${UPDATE}" -eq 1 ] && [ "$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "${file}" 2>/dev/null)" = "$(installed_version)" ]; then
-            say "The agent already runs this version, the package is kept."
+        if [ "${UPDATE}" -eq 1 ] && same_package "${file}"; then
+            say "The agent already runs this package, the package is kept."
             return 0
         fi
-        rpm -U "${file}"
+        # Without --replacepkgs rpm refuses another package of the same version
+        rpm -U --replacepkgs "${file}"
     else
-        # The signature of a deb is in the metadata of the repository, which is not public for a pre-release
-        if [ -z "${SHA256}" ]; then
-            say "Warning: this deb is not checked. It comes from the Wazuh server over HTTPS. Use --sha256 to check it."
+        if [ -z "${SHA256}" ] && [ "${PACKAGE_URL}" = "${default_url}" ]; then
+            check_deb "${file}"
+        elif [ -z "${SHA256}" ]; then
+            say "Warning: this deb is not checked, it does not come from the Wazuh repository. Use --sha256 to check it."
         fi
-        if [ "${UPDATE}" -eq 1 ] && [ "$(dpkg-deb -f "${file}" Version 2>/dev/null)" = "$(installed_version)" ]; then
-            say "The agent already runs this version, the package is kept."
+        if [ "${UPDATE}" -eq 1 ] && same_package "${file}"; then
+            say "The agent already runs this package, the package is kept."
             return 0
         fi
         DEBIAN_FRONTEND=noninteractive apt-get install -y "${file}" >&2 \
             || DEBIAN_FRONTEND=noninteractive dpkg -i "${file}" >&2
     fi
+    PACKAGE_REPLACED=1
 }
 
 is_ns8() { [ -d /etc/nethserver ] || command -v runagent >/dev/null 2>&1; }
@@ -660,7 +697,14 @@ if [ "${UPDATE}" -eq 1 ]; then
     else
         "${INSTALL_DIR}/bin/wazuh-control" restart
     fi
-    say "Updated from ${before:-unknown} to $(installed_version). The agent keeps its key and its settings."
+    after="$(installed_version)"
+    if [ "${before}" != "${after}" ]; then
+        say "Updated from ${before:-unknown} to ${after}. The agent keeps its key and its settings."
+    elif [ "${PACKAGE_REPLACED}" -eq 1 ]; then
+        say "Replaced the package ${after} with another build of the same version. The agent keeps its key and its settings."
+    else
+        say "The settings are up to date with ${after}. The agent keeps its key."
+    fi
     exit 0
 fi
 

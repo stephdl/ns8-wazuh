@@ -5,8 +5,8 @@ Wazuh agents on your servers send their logs to it. The server decodes them, rai
 keeps everything searchable for a year by default. New alerts go out by email, Telegram or to an
 HTTPS address.
 
-Run it on its own node, outside the clusters it watches. For now the module runs Wazuh
-`5.0.0-rc2`, a release candidate. The plan and the open points are in [docs/PLAN.md](docs/PLAN.md).
+Run it on its own node, outside the clusters it watches. The module runs Wazuh `5.0.0`.
+The plan and the open points are in [docs/PLAN.md](docs/PLAN.md).
 
 ```mermaid
 flowchart LR
@@ -96,8 +96,9 @@ tests/unit/run.sh
 The Robot Framework tests in [tests/](tests/) run on a NS8 node, in one of two scenarios:
 
 - `install` installs the image under test on a clean node.
-- `update` installs the stable release of the stephdl forge, then moves it to the image under
-  test with `update-module`.
+- `update` installs release 1.3.4 with Wazuh `5.0.0-rc2` and enrolls an agent, then moves it to the
+  image under test with `update-module`. Docker Hub deleted the rc2 tags, so
+  [tests/rc2-mirror.sh](tests/rc2-mirror.sh) serves these images on the test node.
 
 Both then enroll an agent on the same node and check the main features. The node needs Internet
 access. The CI runs both scenarios in a QEMU virtual machine after each image build. To run one

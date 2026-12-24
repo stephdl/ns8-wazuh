@@ -163,8 +163,8 @@ Options go after `bash -s --`:
   and underscores only.
 - `--group GROUP`: customer of the server. The token already gives one.
 - `--version VERSION`, `--package-url URL`: install another agent package.
-- `--sha256 HASH`: expected package checksum. The rpm signature is always checked, a deb only
-  with this option.
+- `--sha256 HASH`: expected package checksum. The signature of Wazuh is always checked, except for a
+  deb given with `--package-url`: use this option for it.
 - `--no-start`: configure the agent without starting it.
 - `--force`: enroll again an agent that has a key, for example after a revoke.
 - `--update`: update an enrolled agent, no token needed. Not with `--force`.
@@ -232,11 +232,12 @@ The Update command of an agent gives the command to run as root on it. It downlo
 the module version, or of `main` on a development build:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/stephdl/ns8-wazuh/<module version>/scripts/install-agent.sh | sudo bash -s -- --update --version 5.0.0-rc2
+curl -fsSL https://raw.githubusercontent.com/stephdl/ns8-wazuh/<module version>/scripts/install-agent.sh | sudo bash -s -- --update --version 5.0.0
 ```
 
 `--update` installs `--version`, applies the settings of the script and restarts the agent. It
-keeps the key and the enrollment. After an update, the Setup outdated tag can stay up to an hour.
+keeps the key and the enrollment. The package is replaced when its content differs, because a release
+candidate and the final release can have the same version number. After an update, the Setup outdated tag can stay up to an hour.
 
 #### Many agents: Ansible
 
@@ -253,7 +254,7 @@ mail.example.com
 
 ```sh
 ansible-playbook -i inventory.ini scripts/ansible/update-agents.yml \
-    -e module_tag=1.2.0 -e wazuh_version=5.0.0-rc2
+    -e module_tag=1.2.0 -e wazuh_version=5.0.0
 ```
 
 `module_tag` is the module version on the About page. `wazuh_version` is the `--version` of the
@@ -490,6 +491,28 @@ api-cli run module/wazuh1/renew-certificates --data '{}'
 
 Let's Encrypt only covers the dashboard.
 
+## Update from 5.0.0-rc2
+
+Release 1.3.4 and the ones just before run Wazuh `5.0.0-rc2`. The next release runs the final
+`5.0.0`. The update moves the data of the server to the new layout. It is not tested from
+`5.0.0-rc1`: install a new server instead.
+
+1. Take a snapshot of the virtual machine, or run a backup. There is no way back after the update.
+2. Update the module from the Software center. It takes about 5 minutes. The logs received while the
+   server restarts and loads its rules, 2 to 4 minutes, are lost. The old events, the findings and
+   the inventory stay.
+3. After about 10 minutes, open the Status page. It must show no message about the indexer. If it
+   does, follow [Troubleshooting](#troubleshooting).
+4. Update each agent that shows Setup outdated, with its [Update command](#update-the-agents). An
+   agent that still runs rc2 keeps sending its logs, so this can wait.
+5. Install the `5.0.0` package over the old one on the Windows and macOS agents. The Agents page
+   never marks them.
+6. Run a new backup. A backup made on `5.0.0-rc2` needs the images of that version, and Docker Hub
+   no longer offers them.
+
+An update of a stopped module does not move the data. Start the module, then run the commands of
+[Troubleshooting](#troubleshooting).
+
 ## Backup, restore and clone
 
 The NS8 backup covers the module: a snapshot of the events, findings and dashboards, plus the
@@ -509,11 +532,21 @@ The agents keep running on the servers. Remove them there.
 
 ## Troubleshooting
 
-`get-health` returns what the Status page shows: the indexer state and disk use, the number of
+`get-health` returns what the Status page shows: the indexer state, setup and disk use, the number of
 agents, active and disconnected, and the expiry of the agent certificate.
 
 ```sh
 api-cli run module/wazuh1/get-health
+```
+
+The Status page says that the indexer is not ready: the server does not record new events. `setup`
+is `failed`, or `content_error` tells why the detection rules are refused. `running` is normal for a
+few minutes after a start. After 15 minutes, or when it is `failed`, repair the indexer. It restarts,
+and its documents stay:
+
+```sh
+runagent -m wazuh1 migrate-indices
+runagent -m wazuh1 systemctl --user restart wazuh.service wazuh-indexer.service wazuh-manager.service wazuh-dashboard.service
 ```
 
 An agent stays disconnected: check from the agent that the host name resolves and that TCP 1514,
