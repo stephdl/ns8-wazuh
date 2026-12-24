@@ -86,6 +86,13 @@ Agents page and run the command it gives as root on each Linux server.
 
 ## Testing
 
+The unit tests of the Python library run in containers, on Python 3.11 and 3.13, the versions of
+the NS8 core. They need only podman, and the CI runs the same command before it builds the image.
+
+```sh
+tests/unit/run.sh
+```
+
 The Robot Framework tests in [tests/](tests/) run on a NS8 node, in one of two scenarios:
 
 - `install` installs the image under test on a clean node.
