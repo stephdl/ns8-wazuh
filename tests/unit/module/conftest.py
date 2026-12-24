@@ -6,6 +6,7 @@
 import datetime
 import importlib.machinery
 import importlib.util
+import json
 import os
 import pathlib
 import smtplib
@@ -119,3 +120,46 @@ def sf(monkeypatch, indexer):
     monkeypatch.setattr(module, "datetime", FrozenDatetime)
     monkeypatch.setattr(module, "api", indexer.api)
     return module
+
+
+ZONE_TITLE = "NS8 login from outside the allowed zones"
+# One second before at(0): a cursor here lets the findings of at(0) on come out
+BEFORE_ALL = "2026-10-20T10:59:59.000Z"
+
+
+def add_finding(indexer, finding_id, stamp, title, agent="srv1", groups=("default",), **fields):
+    """A finding the way the indexer holds it, whatever the title: the fake ignores the filters."""
+    source = {"@timestamp": stamp, "wazuh": {"rule": {"title": title}, "agent": {"name": agent, "groups": list(groups)}}}
+    source.update(fields)
+    indexer.findings.append({"_id": finding_id, "_source": source})
+
+
+def add_login(indexer, finding_id, stamp, customer="acme", user="alice", ip="1.2.3.4", service="ssh", agent="srv1"):
+    add_finding(indexer, finding_id, stamp, ZONE_TITLE, agent=agent,
+                groups=["default", customer] if customer else ["default"],
+                user={"name": user}, service={"type": service},
+                source={"ip": ip, "geo": {"city_name": "Paris", "country_name": "France"}})
+
+
+def write_customers(state_dir, customers):
+    (state_dir / "customers.json").write_text(json.dumps({"customers": customers}))
+
+
+def write_cursor(state_dir, name="c.cursor", ts=BEFORE_ALL, ids=()):
+    (state_dir / name).write_text(json.dumps({"ts": ts, "ids": list(ids)}))
+
+
+class Delivery:
+    """A channel that records what it sends. The calls listed in fail_at, counted from 0, raise."""
+
+    def __init__(self, fail_at=None):
+        self.fail_at = fail_at or {}
+        self.calls = 0
+        self.sent = []
+
+    def __call__(self, target, subject, lines):
+        number = self.calls
+        self.calls += 1
+        if number in self.fail_at:
+            raise self.fail_at[number]
+        self.sent.append((target, subject, lines))
