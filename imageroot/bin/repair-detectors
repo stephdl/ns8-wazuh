@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# Start again the detectors that lost the alias of their queries.
+# Wazuh does it to wazuh-ioc at each update from 5.0.0-rc2, sometimes after the end of the update:
+# a timer runs this script. The indices only hold the queries of the detector, and Wazuh creates
+# them again with their alias at its next run, within a minute.
+
+import sys
+import time
+
+from wazuh_api import api
+from wazuh_detectors import stopped_detectors
+
+# Longer than the minute between two runs of a detector: Wazuh may still repair it by itself
+CONFIRM_SECONDS = 90
+
+
+def main():
+    first = stopped_detectors()
+    if not first:
+        return 0
+    time.sleep(CONFIRM_SECONDS)
+    failed = False
+    for name, indices in stopped_detectors().items():
+        for index in indices:
+            if index not in first.get(name, []):
+                continue
+            answer = api("DELETE", index, admin_cert=True)
+            if answer.get("acknowledged"):
+                print(f"{name}: stopped, {index} removed so that Wazuh creates it again", file=sys.stderr)
+            else:
+                print(f"{name}: cannot remove {index}: {answer.get('error', answer)}", file=sys.stderr)
+                failed = True
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

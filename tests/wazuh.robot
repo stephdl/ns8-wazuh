@@ -161,6 +161,7 @@ Indexer should be healthy
     Should Be Equal    ${health}[indexer][status]    green
     Should Be Equal    ${health}[indexer][setup]    ready
     Should Be Empty    ${health}[indexer][content_error]
+    Should Be Empty    ${health}[indexer][stopped_detectors]
 
 Agent events should be indexed
     [Arguments]    ${space}    ${location}
@@ -357,7 +358,7 @@ Check if the agent ports are open on the node
 
 Check if the module timers are enabled
     Use the install node
-    FOR    ${timer}    IN    send-findings-export.timer    send-findings-email.timer    provision-retention.timer
+    FOR    ${timer}    IN    send-findings-export.timer    send-findings-email.timer    provision-retention.timer    repair-detectors.timer
         ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user is-enabled ${timer}
         ...    return_rc=True  return_stdout=False
         Should Be Equal As Integers    ${rc}  0

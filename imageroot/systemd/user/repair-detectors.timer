@@ -1,0 +1,13 @@
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+[Unit]
+Description=Look for stopped detectors on schedule
+
+[Timer]
+OnCalendar=*:2/5
+
+[Install]
+WantedBy=timers.target

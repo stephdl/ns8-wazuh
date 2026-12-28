@@ -33,6 +33,8 @@
     "indexer_broken_description": "Baliteke gertaera berriak ez erregistratzea. Konpontzeko, ikusi \"Troubleshooting\" moduluaren administrazio-gidan.",
     "indexer_starting_title": "Indexatzailea prestatzen ari da",
     "indexer_starting_description": "Normala da abiarazi ondorengo minutu batzuetan, eta bitartean baliteke gertaera berriak ez erregistratzea. 15 minutu baino gehiago irauten badu, ikusi \"Troubleshooting\" moduluaren administrazio-gidan.",
+    "detectors_stopped_title": "Detektagailu batzuk geldirik daude",
+    "detectors_stopped_description": "Ez dute alertarik sortzen: {detectors}. Moduluak minutu gutxitan konpontzen ditu. Mezu honek irauten badu, ikusi \"Troubleshooting\" moduluaren administrazio-gidan.",
     "disk_almost_full_title": "Indexatzailearen diskoa ia beteta dago",
     "disk_almost_full_description": "Diskoaren {percent}% erabilita dago. %95ean indexatzaileak idazteari uzten dio eta egunkari berriak galtzen dira. Egin leku pixka bat, gehitu disko-espazioa edo murriztu egunkarien atxikipena ezarpenetan.",
     "agents": "Agenteak",

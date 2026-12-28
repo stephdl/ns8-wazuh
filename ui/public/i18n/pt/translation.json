@@ -33,6 +33,8 @@
     "indexer_broken_description": "Os novos eventos podem não ser registados. Para o reparar, consulte \"Troubleshooting\" no guia de administração do módulo.",
     "indexer_starting_title": "O indexador está a preparar-se",
     "indexer_starting_description": "É normal durante alguns minutos após um arranque e, entretanto, os novos eventos podem não ser registados. Se durar mais de 15 minutos, consulte \"Troubleshooting\" no guia de administração do módulo.",
+    "detectors_stopped_title": "Alguns detetores estão parados",
+    "detectors_stopped_description": "Não geram alertas: {detectors}. O módulo repara-os em poucos minutos. Se esta mensagem permanecer, consulte \"Troubleshooting\" no guia de administração do módulo.",
     "disk_almost_full_title": "O disco do indexador está quase cheio",
     "disk_almost_full_description": "{percent}% do disco está utilizado. Aos 95%, o indexador deixa de escrever e os novos registos perdem-se. Liberte espaço, adicione espaço em disco ou reduza a retenção de registos nas definições.",
     "agents": "Agentes",

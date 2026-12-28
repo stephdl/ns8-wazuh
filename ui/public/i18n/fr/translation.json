@@ -33,6 +33,8 @@
     "indexer_broken_description": "De nouveaux événements peuvent ne pas être enregistrés. Pour le réparer, consultez « Troubleshooting » dans le guide d'administration du module.",
     "indexer_starting_title": "L'indexeur se prépare",
     "indexer_starting_description": "C'est normal pendant quelques minutes après un démarrage, et de nouveaux événements peuvent ne pas être enregistrés entre-temps. Si cela dure plus de 15 minutes, consultez « Troubleshooting » dans le guide d'administration du module.",
+    "detectors_stopped_title": "Des détecteurs sont arrêtés",
+    "detectors_stopped_description": "Ils n'émettent plus d'alertes : {detectors}. Le module les répare en quelques minutes. Si ce message reste affiché, consultez « Troubleshooting » dans le guide d'administration du module.",
     "disk_almost_full_title": "Le disque de l'indexeur est presque plein",
     "disk_almost_full_description": "{percent} % du disque est utilisé. À 95 %, l'indexeur cesse d'écrire et les nouveaux journaux sont perdus. Libérez de l'espace, ajoutez de l'espace disque ou réduisez la durée de conservation des journaux dans les paramètres.",
     "agents": "Agents",

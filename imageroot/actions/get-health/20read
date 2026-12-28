@@ -11,9 +11,11 @@ import sys
 from datetime import datetime, timezone
 
 from wazuh_api import api, manager_api
+from wazuh_detectors import stopped_detectors
 
 health = {
-    "indexer": {"status": "unreachable", "disk_used_percent": None, "setup": "unreachable", "content_error": ""},
+    "indexer": {"status": "unreachable", "disk_used_percent": None, "setup": "unreachable", "content_error": "",
+                "stopped_detectors": []},
     "agents": {"total": None, "active": None, "disconnected": None},
     "certificate": {"expires": None, "days_left": None},
 }
@@ -37,6 +39,11 @@ try:
     health["indexer"]["content_error"] = error.get("message") or ""
 except (RuntimeError, AttributeError) as exc:
     print(f"indexer setup: {exc}", file=sys.stderr)
+
+try:
+    health["indexer"]["stopped_detectors"] = list(stopped_detectors())
+except (RuntimeError, KeyError, ValueError, TypeError, AttributeError) as exc:
+    print(f"detectors: {exc}", file=sys.stderr)
 
 try:
     connection = manager_api("GET", "agents/summary/status")["data"]["connection"]

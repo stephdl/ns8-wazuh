@@ -532,8 +532,9 @@ The agents keep running on the servers. Remove them there.
 
 ## Troubleshooting
 
-`get-health` returns what the Status page shows: the indexer state, setup and disk use, the number of
-agents, active and disconnected, and the expiry of the agent certificate.
+`get-health` returns what the Status page shows: the indexer state, setup and disk use, the
+stopped detectors, the number of agents, active and disconnected, and the expiry of the agent
+certificate.
 
 ```sh
 api-cli run module/wazuh1/get-health
@@ -548,6 +549,32 @@ and its documents stay:
 runagent -m wazuh1 migrate-indices
 runagent -m wazuh1 systemctl --user restart wazuh.service wazuh-indexer.service wazuh-manager.service wazuh-dashboard.service
 ```
+
+The Status page says that a detector is stopped: it raises no alert. Wazuh lost the alias of the
+index that holds its queries, which happens during an update from `5.0.0-rc2`. The module looks for
+it every 5 minutes and repairs it. If the warning stays longer than 15 minutes, read why:
+
+```sh
+journalctl -t repair-detectors
+```
+
+You can also repair it by hand. Find the index, with the name of the
+detector in place of `wazuh-ioc`:
+
+```sh
+q() { runagent -m wazuh1 podman exec wazuh-indexer curl -sk --cert /usr/share/wazuh-indexer/config/certs/admin.pem --key /usr/share/wazuh-indexer/config/certs/admin-key.pem -X "$1" "https://localhost:9200/$2"; }
+q GET '_cat/aliases/.opensearch-sap-wazuh-ioc-detectors-queries-*?h=alias,index'
+q GET '_cat/indices/.opensearch-sap-wazuh-ioc-detectors-queries-*?h=index&expand_wildcards=all'
+```
+
+The first command must show nothing. Then delete each index of the second one, by its exact name.
+They hold the queries of the detector, not the logs nor the alerts:
+
+```sh
+q DELETE '.opensearch-sap-wazuh-ioc-detectors-queries-optimized-<id>-000001'
+```
+
+Wazuh creates them again with the alias within a minute or two, and the warning goes away.
 
 An agent stays disconnected: check from the agent that the host name resolves and that TCP 1514,
 1515 and 1517 answer. Then read `/var/ossec/logs/ossec.log` on the agent.
