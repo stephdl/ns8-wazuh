@@ -39,7 +39,10 @@
           @focusin="keepFocusClear"
           :class="[
             'settings-form',
-            { 'save-failed': error.configureModule || isSaveRefused },
+            {
+              'save-failed':
+                error.configureModule || error.listUserDomains || isSaveRefused,
+            },
           ]"
         >
           <cv-tile light class="settings-section">
@@ -395,7 +398,7 @@
                     v-if="telegramTokenSet"
                     kind="danger--tertiary"
                     size="field"
-                    :disabled="stillLoading"
+                    :disabled="stillLoading || !isDomainListLoaded"
                     @click="isShownRemoveTokenModal = true"
                     class="side-button"
                     >{{ $t("settings.telegram_remove_token") }}</NsButton
@@ -456,6 +459,14 @@
             >
               {{ $t("settings.to_save") }}: {{ missingFields.join(", ") }}
             </p>
+            <NsInlineNotification
+              v-if="error.listUserDomains"
+              kind="error"
+              :title="$t('action.list-user-domains')"
+              :description="error.listUserDomains"
+              :showCloseButton="false"
+              class="save-error"
+            />
             <NsInlineNotification
               v-if="isSaveRefused"
               kind="error"
@@ -701,6 +712,11 @@ export default {
       }
       return "";
     },
+    // Until then the domain field is empty, and a save would remove the saved domain
+    isDomainListLoaded() {
+      // The choice without a domain is always in the list
+      return this.domains.length > 0;
+    },
     isDomainChosen() {
       return this.ldapDomain !== "" && this.ldapDomain !== "-";
     },
@@ -735,6 +751,7 @@ export default {
         this.stillLoading ||
         // Without the configuration a save would write the default values
         !this.isConfigLoaded ||
+        !this.isDomainListLoaded ||
         this.missingFields.length > 0
       );
     },
