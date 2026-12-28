@@ -34,7 +34,7 @@
     "indexer_starting_title": "El indexador se está preparando",
     "indexer_starting_description": "Es normal durante unos minutos después de un arranque, y mientras tanto es posible que los nuevos eventos no se registren. Si dura más de 15 minutos, consulte «Troubleshooting» en la guía de administración del módulo.",
     "detectors_stopped_title": "Algunos detectores están detenidos",
-    "detectors_stopped_description": "No generan alertas: {detectors}. Para repararlos, consulte «Troubleshooting» en la guía de administración del módulo.",
+    "detectors_stopped_description": "No generan alertas: {detectors}. El módulo los repara en unos minutos. Si este mensaje permanece, consulte «Troubleshooting» en la guía de administración del módulo.",
     "disk_almost_full_title": "El disco del indexador está casi lleno",
     "disk_almost_full_description": "Se usa el {percent}% del disco. Al 95% el indexador deja de escribir y se pierden los nuevos registros. Libere espacio, añada espacio en disco o reduzca la retención de registros en la configuración.",
     "agents": "Agentes",

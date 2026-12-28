@@ -550,8 +550,15 @@ runagent -m wazuh1 migrate-indices
 runagent -m wazuh1 systemctl --user restart wazuh.service wazuh-indexer.service wazuh-manager.service wazuh-dashboard.service
 ```
 
-The Status page says that a detector is stopped: it raises no alert, and a restart does not help.
-Wazuh lost the alias of the index that holds its queries. Find this index, with the name of the
+The Status page says that a detector is stopped: it raises no alert. Wazuh lost the alias of the
+index that holds its queries, which happens during an update from `5.0.0-rc2`. The module looks for
+it every 5 minutes and repairs it. If the warning stays longer than 15 minutes, read why:
+
+```sh
+runagent -m wazuh1 journalctl --user -u repair-detectors
+```
+
+You can also repair it by hand. Find the index, with the name of the
 detector in place of `wazuh-ioc`:
 
 ```sh

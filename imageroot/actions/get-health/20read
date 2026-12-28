@@ -8,11 +8,10 @@
 import json
 import subprocess
 import sys
-import time
 from datetime import datetime, timezone
 
 from wazuh_api import api, manager_api
-from wazuh_detectors import QUERY_INDICES, stopped_detectors
+from wazuh_detectors import stopped_detectors
 
 health = {
     "indexer": {"status": "unreachable", "disk_used_percent": None, "setup": "unreachable", "content_error": "",
@@ -42,11 +41,8 @@ except (RuntimeError, AttributeError) as exc:
     print(f"indexer setup: {exc}", file=sys.stderr)
 
 try:
-    indices = api("GET", f"_cat/indices/{QUERY_INDICES}?h=index,creation.date&expand_wildcards=all&format=json",
-                  admin_cert=True)
-    aliases = api("GET", f"_cat/aliases/{QUERY_INDICES}?h=alias&format=json", admin_cert=True)
-    health["indexer"]["stopped_detectors"] = stopped_detectors(indices, aliases, time.time())
-except (RuntimeError, KeyError, ValueError, TypeError) as exc:
+    health["indexer"]["stopped_detectors"] = list(stopped_detectors())
+except (RuntimeError, KeyError, ValueError, TypeError, AttributeError) as exc:
     print(f"detectors: {exc}", file=sys.stderr)
 
 try:

@@ -358,7 +358,7 @@ Check if the agent ports are open on the node
 
 Check if the module timers are enabled
     Use the install node
-    FOR    ${timer}    IN    send-findings-export.timer    send-findings-email.timer    provision-retention.timer
+    FOR    ${timer}    IN    send-findings-export.timer    send-findings-email.timer    provision-retention.timer    repair-detectors.timer
         ${rc} =    Execute Command    runagent -m ${module_id} systemctl --user is-enabled ${timer}
         ...    return_rc=True  return_stdout=False
         Should Be Equal As Integers    ${rc}  0

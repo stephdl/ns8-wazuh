@@ -34,7 +34,7 @@
     "indexer_starting_title": "The indexer is getting ready",
     "indexer_starting_description": "This is normal for a few minutes after a start, and new events may not be recorded meanwhile. If it lasts more than 15 minutes, see Troubleshooting in the admin guide of the module.",
     "detectors_stopped_title": "Some detectors are stopped",
-    "detectors_stopped_description": "They raise no alert: {detectors}. See Troubleshooting in the admin guide of the module to repair them.",
+    "detectors_stopped_description": "They raise no alert: {detectors}. The module repairs them within a few minutes. If this message stays, see Troubleshooting in the admin guide of the module.",
     "disk_almost_full_title": "The disk of the indexer is almost full",
     "disk_almost_full_description": "{percent}% of the disk is used. At 95% the indexer stops writing and the new logs are lost. Free some space, add disk space or lower the log retention in the settings.",
     "agents": "Agents",
