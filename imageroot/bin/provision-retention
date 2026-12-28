@@ -28,6 +28,9 @@ POLICIES = {
     "stream-findings-policy": "wazuh-findings-v5-*",
 }
 
+SETUP_INDEX = ".wazuh-setup-status"
+SETUP_PRIORITY = "1000"
+
 
 def log(message):
     print(message, file=sys.stderr)
@@ -116,9 +119,26 @@ def update_policy(policy_id, days):
     raise SystemExit(f"{policy_id}: the policy keeps changing")
 
 
+def load_setup_index_first():
+    """Give the setup index the highest recovery priority."""
+    # OpenSearch loads the newest indices first, and the setup plugin gives up for good after about
+    # 3 minutes without this old one: a slow server with many indices never gets ready
+    path = f"{SETUP_INDEX}/_settings"
+    current = api("GET", f"{path}/index.priority?flat_settings=true", admin_cert=True)
+    if current.get(SETUP_INDEX, {}).get("settings", {}).get("index.priority") == SETUP_PRIORITY:
+        return
+    answer = api("PUT", path, {"index.priority": SETUP_PRIORITY}, admin_cert=True)
+    if answer.get("acknowledged"):
+        log(f"{SETUP_INDEX}: loaded first at the next start")
+    else:
+        # The retention matters more, and the hourly timer tries again
+        log(f"Warning: {SETUP_INDEX} is not loaded first: {answer.get('error', answer)}")
+
+
 days = int(os.environ.get("LOG_RETENTION_DAYS", "365"))
 # Wazuh writes back its policies once the cluster is green: wait for it, so ours come after
 wait_indexer(("green",))
+load_setup_index_first()
 
 for policy_id, pattern in POLICIES.items():
     apply_to_existing(policy_id, pattern, update_policy(policy_id, days))
