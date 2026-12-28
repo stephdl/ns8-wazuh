@@ -555,7 +555,7 @@ index that holds its queries, which happens during an update from `5.0.0-rc2`. T
 it every 5 minutes and repairs it. If the warning stays longer than 15 minutes, read why:
 
 ```sh
-runagent -m wazuh1 journalctl --user -u repair-detectors
+journalctl -t repair-detectors
 ```
 
 You can also repair it by hand. Find the index, with the name of the
