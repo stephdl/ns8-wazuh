@@ -19,384 +19,99 @@
         />
       </cv-column>
     </cv-row>
+    <cv-row v-if="error.getStatus">
+      <cv-column>
+        <NsInlineNotification
+          kind="error"
+          :title="$t('action.get-status')"
+          :description="error.getStatus"
+          :showCloseButton="false"
+        />
+      </cv-column>
+    </cv-row>
     <cv-row>
       <cv-column>
-        <cv-tile light>
-          <cv-form @submit.prevent="configureModule">
-            <NsInlineNotification
-              v-if="!isConfigured && !loading.getConfiguration"
-              kind="info"
-              :title="$t('settings.host_choose_title')"
-              :description="$t('settings.host_choose_description')"
-              :showCloseButton="false"
-              class="maxwidth"
-            />
-            <cv-text-input
-              :label="$t('settings.wazuh_fqdn')"
-              placeholder="wazuh.example.org"
-              v-model.trim="host"
-              class="mg-bottom"
-              :helper-text="hostHelperText"
-              :invalid-message="$t(error.host)"
-              :disabled="
-                loading.getConfiguration ||
-                loading.configureModule ||
-                isHostLocked
-              "
-              ref="host"
-            >
-            </cv-text-input>
-            <NsToggle
-              value="letsEncrypt"
-              :label="core.$t('apps_lets_encrypt.request_https_certificate')"
-              v-model="isLetsEncryptEnabled"
-              :disabled="stillLoading"
-              class="mg-bottom"
-            >
-              <template #tooltip>
-                <div class="mg-bottom-sm">
-                  {{ core.$t("apps_lets_encrypt.lets_encrypt_tips") }}
-                </div>
-                <div class="mg-bottom-sm">
-                  <cv-link @click="goToCertificates">
-                    {{ core.$t("apps_lets_encrypt.go_to_tls_certificates") }}
-                  </cv-link>
-                </div>
-              </template>
-              <template slot="text-left">{{
-                $t("settings.disabled")
-              }}</template>
-              <template slot="text-right">{{
-                $t("settings.enabled")
-              }}</template>
-            </NsToggle>
-            <cv-row
-              v-if="isLetsEncryptCurrentlyEnabled && !isLetsEncryptEnabled"
-            >
-              <cv-column>
-                <NsInlineNotification
-                  kind="warning"
-                  :title="
-                    core.$t('apps_lets_encrypt.lets_encrypt_disabled_warning')
-                  "
-                  :description="
-                    core.$t(
-                      'apps_lets_encrypt.lets_encrypt_disabled_warning_description',
-                      {
-                        node: this.status.node_ui_name
-                          ? this.status.node_ui_name
-                          : this.status.node,
-                      }
-                    )
-                  "
-                  :showCloseButton="false"
-                />
-              </cv-column>
-            </cv-row>
-            <NsToggle
-              v-if="isConfigured"
-              key="changeAdminPassword"
-              value="changeAdminPassword"
-              :label="$t('settings.change_admin_password')"
-              v-model="isChangePassword"
-              :disabled="stillLoading"
-              class="mg-bottom"
-            >
-              <template slot="text-left">{{
-                $t("settings.disabled")
-              }}</template>
-              <template slot="text-right">{{
-                $t("settings.enabled")
-              }}</template>
-            </NsToggle>
-            <NsPasswordInput
-              v-if="isPasswordActive"
-              key="adminPassword"
-              :newPasswordLabel="$t('settings.admin_password')"
-              :confirmPasswordLabel="$t('settings.admin_password_confirm')"
-              v-model="adminPassword"
-              @passwordValidation="onAdminPasswordValidation"
-              :newPasswordInvalidMessage="$t(error.admin_password)"
-              :confirmPasswordInvalidMessage="$t(error.admin_password_confirm)"
-              :passwordHideLabel="core.$t('password.hide_password')"
-              :passwordShowLabel="core.$t('password.show_password')"
-              :lengthLabel="core.$t('password.long_enough')"
-              :lowercaseLabel="core.$t('password.lowercase_letter')"
-              :uppercaseLabel="core.$t('password.uppercase_letter')"
-              :numberLabel="core.$t('password.number')"
-              :symbolLabel="core.$t('password.symbol')"
-              :equalLabel="core.$t('password.equal')"
-              :focus="focusPasswordField"
-              :minLength="12"
-              :disabled="stillLoading"
-              class="mg-bottom maxwidth"
-            />
-            <NsComboBox
-              v-model="ldapDomain"
-              :options="domains"
-              auto-highlight
-              :title="$t('settings.ldap_domain')"
-              :label="$t('settings.choose_ldap_domain')"
-              :invalid-message="$t(error.ldap_domain)"
-              :disabled="stillLoading || loading.listUserDomains"
-              tooltipAlignment="start"
-              tooltipDirection="top"
-              class="mg-bottom maxwidth"
-              ref="ldap_domain"
-            >
-              <template slot="tooltip">{{
-                $t("settings.ldap_domain_tooltip")
-              }}</template>
-            </NsComboBox>
-            <cv-text-input
-              v-if="ldapDomain && ldapDomain !== '-'"
-              :label="$t('settings.ldap_admin_group')"
-              placeholder="wazuh-admins"
-              v-model.trim="ldapAdminGroup"
-              class="mg-bottom maxwidth"
-              :invalid-message="$t(error.ldap_admin_group)"
-              :disabled="stillLoading"
-              ref="ldap_admin_group"
-            >
-            </cv-text-input>
-            <cv-text-input
-              v-if="ldapDomain && ldapDomain !== '-'"
-              :label="$t('settings.ldap_readonly_group')"
-              :helper-text="$t('settings.ldap_readonly_group_helper')"
-              placeholder="wazuh-readers"
-              v-model.trim="ldapReadonlyGroup"
-              class="mg-bottom maxwidth"
-              :invalid-message="$t(error.ldap_readonly_group)"
-              :disabled="stillLoading"
-              ref="ldap_readonly_group"
-            >
-            </cv-text-input>
-            <!-- advanced options -->
-            <cv-accordion ref="accordion" class="maxwidth mg-bottom">
-              <cv-accordion-item :open="isAdvancedOpen">
-                <template slot="title">{{ $t("settings.advanced") }}</template>
-                <template slot="content">
-                  <NsToggle
-                    value="indexUnclassified"
-                    :label="$t('settings.index_unclassified_events')"
-                    v-model="indexUnclassifiedEvents"
-                    :disabled="stillLoading"
-                    class="mg-bottom"
-                  >
-                    <template #tooltip>{{
-                      $t("settings.index_unclassified_events_tooltip")
-                    }}</template>
-                    <template slot="text-left">{{
-                      $t("settings.disabled")
-                    }}</template>
-                    <template slot="text-right">{{
-                      $t("settings.enabled")
-                    }}</template>
-                  </NsToggle>
-                  <NsTextInput
-                    type="number"
-                    min="30"
-                    max="3650"
-                    v-model.number="retentionDays"
-                    :label="$t('settings.retention_days')"
-                    :helper-text="$t('settings.retention_days_helper')"
-                    :invalid-message="$t(error.retention_days)"
-                    :disabled="stillLoading"
-                    class="mg-bottom"
-                    ref="retention_days"
-                  />
-                  <cv-text-input
-                    :label="$t('settings.export_url')"
-                    placeholder="https://logs.example.org/wazuh"
-                    v-model.trim="exportUrl"
-                    class="mg-bottom"
-                    :helper-text="$t('settings.export_url_helper')"
-                    :invalid-message="$t(error.export_url)"
-                    :disabled="stillLoading"
-                    ref="export_url"
-                  >
-                  </cv-text-input>
-                  <NsTextInput
-                    v-if="exportUrl"
-                    type="password"
-                    v-model.trim="exportToken"
-                    :label="$t('settings.export_token')"
-                    :placeholder="
-                      exportTokenSet ? $t('settings.export_token_set') : ''
-                    "
-                    :helper-text="$t('settings.export_token_helper')"
-                    :passwordShowLabel="$t('settings.show')"
-                    :passwordHideLabel="$t('settings.hide')"
-                    :disabled="stillLoading"
-                    class="mg-bottom"
-                  />
-                  <h6 class="mg-bottom">
-                    {{ $t("settings.notify_title") }}
-                  </h6>
-                  <NsInlineNotification
-                    v-if="!smarthostEnabled"
-                    kind="warning"
-                    :title="$t('settings.smarthost_missing_title')"
-                    :description="$t('settings.smarthost_missing_description')"
-                    :actionLabel="$t('settings.go_to_smarthost')"
-                    @action="goToSmarthost"
-                    :showCloseButton="false"
-                  />
-                  <NsToggle
-                    value="notifyEnabled"
-                    :label="$t('settings.notify_enabled')"
-                    v-model="notifyEnabled"
-                    :disabled="stillLoading || !smarthostEnabled"
-                    class="mg-bottom"
-                  >
-                    <template slot="text-left">{{
-                      $t("settings.disabled")
-                    }}</template>
-                    <template slot="text-right">{{
-                      $t("settings.enabled")
-                    }}</template>
-                  </NsToggle>
-                  <template v-if="notifyEnabled">
-                    <cv-text-area
-                      v-model.trim="notifyRecipients"
-                      :label="$t('settings.notify_recipients')"
-                      :helper-text="$t('settings.notify_recipients_helper')"
-                      :invalid-message="$t(error.notify_recipients)"
-                      :disabled="stillLoading || !smarthostEnabled"
-                      placeholder="soc@example.org"
-                      class="mg-bottom"
-                      ref="notify_recipients"
-                    >
-                    </cv-text-area>
-                    <NsTextInput
-                      v-model.trim="notifySender"
-                      :label="$t('settings.notify_sender')"
-                      :placeholder="
-                        host ? 'wazuh@' + host : 'wazuh@example.org'
-                      "
-                      :helper-text="$t('settings.notify_sender_helper')"
-                      :invalid-message="$t(error.notify_sender)"
-                      :disabled="stillLoading || !smarthostEnabled"
-                      class="mg-bottom"
-                      ref="notify_sender"
-                    />
-                  </template>
-                  <h6 class="mg-bottom">
-                    {{ $t("settings.telegram_title") }}
-                  </h6>
-                  <NsToggle
-                    value="telegramEnabled"
-                    :label="$t('settings.telegram_enabled')"
-                    v-model="telegramEnabled"
-                    :disabled="stillLoading"
-                    class="mg-bottom"
-                  >
-                    <template slot="text-left">{{
-                      $t("settings.disabled")
-                    }}</template>
-                    <template slot="text-right">{{
-                      $t("settings.enabled")
-                    }}</template>
-                  </NsToggle>
-                  <template v-if="telegramEnabled">
-                    <div class="token-row">
-                      <NsTextInput
-                        type="password"
-                        v-model.trim="telegramToken"
-                        :label="$t('settings.telegram_token')"
-                        :placeholder="
-                          telegramTokenSet
-                            ? $t('settings.telegram_token_set')
-                            : ''
-                        "
-                        :invalid-message="$t(error.telegram_token)"
-                        :passwordShowLabel="$t('settings.show')"
-                        :passwordHideLabel="$t('settings.hide')"
-                        :disabled="stillLoading"
-                        class="token-field"
-                        ref="telegram_token"
-                      />
-                      <NsButton
-                        type="button"
-                        v-if="telegramTokenSet"
-                        kind="danger--tertiary"
-                        size="field"
-                        :disabled="stillLoading"
-                        @click="isShownRemoveTokenModal = true"
-                        class="side-button"
-                        >{{ $t("settings.telegram_remove_token") }}</NsButton
-                      >
-                    </div>
-                    <div class="field-helper mg-bottom">
-                      {{ $t("settings.telegram_token_helper") }}
-                    </div>
-                    <NsToggle
-                      value="telegramAdminEnabled"
-                      :label="$t('settings.telegram_admin_enabled')"
-                      v-model="telegramAdminEnabled"
-                      :disabled="stillLoading || !telegramHasToken"
-                      class="mg-bottom"
-                    >
-                      <template slot="text-left">{{
-                        $t("settings.disabled")
-                      }}</template>
-                      <template slot="text-right">{{
-                        $t("settings.enabled")
-                      }}</template>
-                    </NsToggle>
-                    <TelegramChat
-                      v-if="telegramAdminEnabled && !stillLoading"
-                      :key="telegramChatKey"
-                      v-model="telegramChatId"
-                      :label="$t('settings.telegram_chat_id')"
-                      :helper="$t('settings.telegram_chat_id_helper')"
-                      :token="telegramToken"
-                      :ready="telegramHasToken"
-                      :invalidMessage="$t(error.telegram_chat_id)"
-                      ref="telegram_chat_id"
-                    />
-                  </template>
-                  <!-- One level for every channel: the same findings reach the mailbox and the chat -->
-                  <cv-dropdown
-                    v-if="notifyEnabled || telegramEnabled"
-                    v-model="notifyMinLevel"
-                    :label="$t('settings.notify_min_level')"
-                    :helper-text="$t('settings.notify_min_level_helper')"
-                    :disabled="stillLoading"
-                    class="mg-bottom"
-                  >
-                    <cv-dropdown-item
-                      v-for="level in notifyLevels"
-                      :key="level"
-                      :value="level"
-                      >{{ $t("settings.level_" + level) }}</cv-dropdown-item
-                    >
-                  </cv-dropdown>
+        <!-- novalidate: the browser check would stop Save before the bar shows the refused fields -->
+        <cv-form
+          novalidate
+          @submit.prevent="configureModule"
+          @mousedown.capture="markPointerPress"
+          @focusin="keepFocusClear"
+          :class="[
+            'settings-form',
+            { 'save-failed': error.configureModule || isSaveRefused },
+          ]"
+        >
+          <cv-tile light class="settings-section">
+            <div class="section-intro">
+              <h3>{{ $t("settings.web_access") }}</h3>
+              <p>{{ $t("settings.web_access_description") }}</p>
+            </div>
+            <div class="section-body">
+              <NsInlineNotification
+                v-if="isConfigLoaded && !isConfigured"
+                kind="info"
+                :title="$t('settings.host_choose_title')"
+                :description="$t('settings.host_choose_description')"
+                :showCloseButton="false"
+                class="maxwidth"
+              />
+              <cv-text-input
+                :label="$t('settings.wazuh_fqdn')"
+                placeholder="wazuh.example.org"
+                v-model.trim="host"
+                class="mg-bottom maxwidth"
+                :helper-text="hostHelperText"
+                :invalid-message="$t(error.host)"
+                :disabled="
+                  loading.getConfiguration ||
+                  loading.configureModule ||
+                  isHostLocked
+                "
+                ref="host"
+              >
+              </cv-text-input>
+              <NsToggle
+                value="letsEncrypt"
+                :label="core.$t('apps_lets_encrypt.request_https_certificate')"
+                v-model="isLetsEncryptEnabled"
+                :disabled="stillLoading"
+                class="mg-bottom"
+              >
+                <template #tooltip>
+                  <div class="mg-bottom-sm">
+                    {{ core.$t("apps_lets_encrypt.lets_encrypt_tips") }}
+                  </div>
+                  <div class="mg-bottom-sm">
+                    <cv-link @click="goToCertificates">
+                      {{ core.$t("apps_lets_encrypt.go_to_tls_certificates") }}
+                    </cv-link>
+                  </div>
                 </template>
-              </cv-accordion-item>
-            </cv-accordion>
-            <cv-row v-if="error.configureModule">
-              <cv-column>
-                <NsInlineNotification
-                  kind="error"
-                  :title="$t('action.configure-module')"
-                  :description="error.configureModule"
-                  :showCloseButton="false"
-                />
-              </cv-column>
-            </cv-row>
-            <cv-row v-if="error.getStatus">
-              <cv-column>
-                <NsInlineNotification
-                  kind="error"
-                  :title="$t('action.get-status')"
-                  :description="error.getStatus"
-                  :showCloseButton="false"
-                />
-              </cv-column>
-            </cv-row>
-            <cv-row v-if="validationErrorDetails.length">
-              <cv-column>
+                <template slot="text-left">{{
+                  $t("settings.disabled")
+                }}</template>
+                <template slot="text-right">{{
+                  $t("settings.enabled")
+                }}</template>
+              </NsToggle>
+              <NsInlineNotification
+                v-if="isLetsEncryptCurrentlyEnabled && !isLetsEncryptEnabled"
+                kind="warning"
+                :title="
+                  core.$t('apps_lets_encrypt.lets_encrypt_disabled_warning')
+                "
+                :description="
+                  core.$t(
+                    'apps_lets_encrypt.lets_encrypt_disabled_warning_description',
+                    {
+                      node: status.node_ui_name || status.node,
+                    }
+                  )
+                "
+                :showCloseButton="false"
+              />
+              <div v-if="validationErrorDetails.length" ref="certificateError">
                 <NsInlineNotification
                   kind="error"
                   :title="
@@ -415,25 +130,357 @@
                     </div>
                   </template>
                 </NsInlineNotification>
-              </cv-column>
-            </cv-row>
+              </div>
+            </div>
+          </cv-tile>
+          <cv-tile light class="settings-section">
+            <div class="section-intro">
+              <h3>{{ $t("settings.admin_account") }}</h3>
+              <p>{{ $t("settings.admin_account_description") }}</p>
+            </div>
+            <div class="section-body">
+              <NsToggle
+                v-if="isConfigured"
+                key="changeAdminPassword"
+                value="changeAdminPassword"
+                :label="$t('settings.change_admin_password')"
+                v-model="isChangePassword"
+                :disabled="stillLoading"
+                class="mg-bottom"
+              >
+                <template slot="text-left">{{
+                  $t("settings.disabled")
+                }}</template>
+                <template slot="text-right">{{
+                  $t("settings.enabled")
+                }}</template>
+              </NsToggle>
+              <NsPasswordInput
+                v-if="isPasswordActive"
+                key="adminPassword"
+                :newPasswordLabel="$t('settings.admin_password')"
+                :confirmPasswordLabel="$t('settings.admin_password_confirm')"
+                v-model="adminPassword"
+                @passwordValidation="onAdminPasswordValidation"
+                :newPasswordInvalidMessage="$t(error.admin_password)"
+                :confirmPasswordInvalidMessage="
+                  $t(error.admin_password_confirm)
+                "
+                :passwordHideLabel="core.$t('password.hide_password')"
+                :passwordShowLabel="core.$t('password.show_password')"
+                :lengthLabel="core.$t('password.long_enough')"
+                :lowercaseLabel="core.$t('password.lowercase_letter')"
+                :uppercaseLabel="core.$t('password.uppercase_letter')"
+                :numberLabel="core.$t('password.number')"
+                :symbolLabel="core.$t('password.symbol')"
+                :equalLabel="core.$t('password.equal')"
+                :focus="focusPasswordField"
+                :minLength="12"
+                :disabled="stillLoading"
+                class="mg-bottom maxwidth"
+              />
+            </div>
+          </cv-tile>
+          <cv-tile light class="settings-section">
+            <div class="section-intro">
+              <h3>{{ $t("settings.authentication") }}</h3>
+              <p>{{ $t("settings.authentication_description") }}</p>
+            </div>
+            <div class="section-body">
+              <NsComboBox
+                v-model="ldapDomain"
+                :options="domains"
+                auto-highlight
+                :title="$t('settings.ldap_domain')"
+                :label="$t('settings.choose_ldap_domain')"
+                :invalid-message="$t(error.ldap_domain)"
+                :disabled="stillLoading || loading.listUserDomains"
+                tooltipAlignment="start"
+                tooltipDirection="top"
+                class="mg-bottom maxwidth"
+                ref="ldap_domain"
+              >
+                <template slot="tooltip">{{
+                  $t("settings.ldap_domain_tooltip")
+                }}</template>
+              </NsComboBox>
+              <cv-text-input
+                v-if="ldapDomain && ldapDomain !== '-'"
+                :label="$t('settings.ldap_admin_group')"
+                placeholder="wazuh-admins"
+                v-model.trim="ldapAdminGroup"
+                class="mg-bottom maxwidth"
+                :invalid-message="$t(error.ldap_admin_group)"
+                :disabled="stillLoading"
+                ref="ldap_admin_group"
+              >
+              </cv-text-input>
+              <cv-text-input
+                v-if="ldapDomain && ldapDomain !== '-'"
+                :label="$t('settings.ldap_readonly_group')"
+                :helper-text="$t('settings.ldap_readonly_group_helper')"
+                placeholder="wazuh-readers"
+                v-model.trim="ldapReadonlyGroup"
+                class="mg-bottom maxwidth"
+                :invalid-message="$t(error.ldap_readonly_group)"
+                :disabled="stillLoading"
+                ref="ldap_readonly_group"
+              >
+              </cv-text-input>
+            </div>
+          </cv-tile>
+          <cv-tile light class="settings-section">
+            <div class="section-intro">
+              <h3>{{ $t("settings.log_storage") }}</h3>
+              <p>{{ $t("settings.log_storage_description") }}</p>
+            </div>
+            <div class="section-body">
+              <NsToggle
+                value="indexUnclassified"
+                :label="$t('settings.index_unclassified_events')"
+                v-model="indexUnclassifiedEvents"
+                :disabled="stillLoading"
+                class="mg-bottom"
+              >
+                <template #tooltip>{{
+                  $t("settings.index_unclassified_events_tooltip")
+                }}</template>
+                <template slot="text-left">{{
+                  $t("settings.disabled")
+                }}</template>
+                <template slot="text-right">{{
+                  $t("settings.enabled")
+                }}</template>
+              </NsToggle>
+              <NsTextInput
+                type="number"
+                min="30"
+                max="3650"
+                v-model.number="retentionDays"
+                :label="$t('settings.retention_days')"
+                :helper-text="$t('settings.retention_days_helper')"
+                :invalid-message="$t(error.retention_days)"
+                :disabled="stillLoading"
+                class="mg-bottom maxwidth"
+                ref="retention_days"
+              />
+            </div>
+          </cv-tile>
+          <cv-tile light class="settings-section">
+            <div class="section-intro">
+              <h3>{{ $t("settings.alert_export") }}</h3>
+              <p>{{ $t("settings.alert_export_description") }}</p>
+            </div>
+            <div class="section-body">
+              <cv-text-input
+                :label="$t('settings.export_url')"
+                placeholder="https://logs.example.org/wazuh"
+                v-model.trim="exportUrl"
+                class="mg-bottom maxwidth"
+                :helper-text="$t('settings.export_url_helper')"
+                :invalid-message="$t(error.export_url)"
+                :disabled="stillLoading"
+                ref="export_url"
+              >
+              </cv-text-input>
+              <NsTextInput
+                v-if="exportUrl"
+                type="password"
+                v-model.trim="exportToken"
+                :label="$t('settings.export_token')"
+                :placeholder="
+                  exportTokenSet ? $t('settings.export_token_set') : ''
+                "
+                :helper-text="$t('settings.export_token_helper')"
+                :passwordShowLabel="$t('settings.show')"
+                :passwordHideLabel="$t('settings.hide')"
+                :invalid-message="$t(error.export_token)"
+                :disabled="stillLoading"
+                class="mg-bottom maxwidth"
+                ref="export_token"
+              />
+            </div>
+          </cv-tile>
+          <cv-tile light class="settings-section">
+            <div class="section-intro">
+              <h3>{{ $t("settings.notifications") }}</h3>
+              <p>{{ $t("settings.notifications_description") }}</p>
+            </div>
+            <div class="section-body">
+              <h4 class="mg-bottom">
+                {{ $t("settings.notify_title") }}
+              </h4>
+              <NsInlineNotification
+                v-if="!smarthostEnabled"
+                kind="warning"
+                :title="$t('settings.smarthost_missing_title')"
+                :description="$t('settings.smarthost_missing_description')"
+                :actionLabel="$t('settings.go_to_smarthost')"
+                @action="goToSmarthost"
+                :showCloseButton="false"
+                class="maxwidth"
+              />
+              <NsToggle
+                value="notifyEnabled"
+                :label="$t('settings.notify_enabled')"
+                v-model="notifyEnabled"
+                :disabled="stillLoading || !smarthostEnabled"
+                class="mg-bottom"
+              >
+                <template slot="text-left">{{
+                  $t("settings.disabled")
+                }}</template>
+                <template slot="text-right">{{
+                  $t("settings.enabled")
+                }}</template>
+              </NsToggle>
+              <template v-if="notifyEnabled">
+                <cv-text-area
+                  v-model.trim="notifyRecipients"
+                  :label="$t('settings.notify_recipients')"
+                  :helper-text="$t('settings.notify_recipients_helper')"
+                  :invalid-message="$t(error.notify_recipients)"
+                  :disabled="stillLoading || !smarthostEnabled"
+                  placeholder="soc@example.org"
+                  class="mg-bottom maxwidth"
+                  ref="notify_recipients"
+                >
+                </cv-text-area>
+                <NsTextInput
+                  v-model.trim="notifySender"
+                  :label="$t('settings.notify_sender')"
+                  :placeholder="host ? 'wazuh@' + host : 'wazuh@example.org'"
+                  :helper-text="$t('settings.notify_sender_helper')"
+                  :invalid-message="$t(error.notify_sender)"
+                  :disabled="stillLoading || !smarthostEnabled"
+                  class="mg-bottom maxwidth"
+                  ref="notify_sender"
+                />
+              </template>
+              <h4 class="mg-bottom">
+                {{ $t("settings.telegram_title") }}
+              </h4>
+              <NsToggle
+                value="telegramEnabled"
+                :label="$t('settings.telegram_enabled')"
+                v-model="telegramEnabled"
+                :disabled="stillLoading"
+                class="mg-bottom"
+              >
+                <template slot="text-left">{{
+                  $t("settings.disabled")
+                }}</template>
+                <template slot="text-right">{{
+                  $t("settings.enabled")
+                }}</template>
+              </NsToggle>
+              <template v-if="telegramEnabled">
+                <div class="token-row">
+                  <NsTextInput
+                    type="password"
+                    v-model.trim="telegramToken"
+                    :label="$t('settings.telegram_token')"
+                    :placeholder="
+                      telegramTokenSet ? $t('settings.telegram_token_set') : ''
+                    "
+                    :invalid-message="$t(error.telegram_token)"
+                    :passwordShowLabel="$t('settings.show')"
+                    :passwordHideLabel="$t('settings.hide')"
+                    :disabled="stillLoading"
+                    class="token-field"
+                    ref="telegram_token"
+                  />
+                  <NsButton
+                    type="button"
+                    v-if="telegramTokenSet"
+                    kind="danger--tertiary"
+                    size="field"
+                    :disabled="stillLoading"
+                    @click="isShownRemoveTokenModal = true"
+                    class="side-button"
+                    >{{ $t("settings.telegram_remove_token") }}</NsButton
+                  >
+                </div>
+                <div class="field-helper mg-bottom">
+                  {{ $t("settings.telegram_token_helper") }}
+                </div>
+                <NsToggle
+                  value="telegramAdminEnabled"
+                  :label="$t('settings.telegram_admin_enabled')"
+                  v-model="telegramAdminEnabled"
+                  :disabled="stillLoading || !telegramHasToken"
+                  class="mg-bottom"
+                >
+                  <template slot="text-left">{{
+                    $t("settings.disabled")
+                  }}</template>
+                  <template slot="text-right">{{
+                    $t("settings.enabled")
+                  }}</template>
+                </NsToggle>
+                <TelegramChat
+                  v-if="telegramAdminEnabled && !stillLoading"
+                  :key="telegramChatKey"
+                  v-model="telegramChatId"
+                  :label="$t('settings.telegram_chat_id')"
+                  :helper="$t('settings.telegram_chat_id_helper')"
+                  :token="telegramToken"
+                  :ready="telegramHasToken"
+                  :invalidMessage="$t(error.telegram_chat_id)"
+                  ref="telegram_chat_id"
+                />
+              </template>
+              <!-- One level for every channel: the same findings reach the mailbox and the chat -->
+              <cv-dropdown
+                v-if="notifyEnabled || telegramEnabled"
+                v-model="notifyMinLevel"
+                :label="$t('settings.notify_min_level')"
+                :helper-text="$t('settings.notify_min_level_helper')"
+                :disabled="stillLoading"
+                class="mg-bottom maxwidth"
+              >
+                <cv-dropdown-item
+                  v-for="level in notifyLevels"
+                  :key="level"
+                  :value="level"
+                  >{{ $t("settings.level_" + level) }}</cv-dropdown-item
+                >
+              </cv-dropdown>
+            </div>
+          </cv-tile>
+          <!-- Sticky stops at its parent: keep the bar a child of the form -->
+          <div ref="saveBar" class="save-bar">
+            <p
+              v-if="isConfigLoaded && missingFields.length && !stillLoading"
+              class="bx--form__helper-text save-helper"
+            >
+              {{ $t("settings.to_save") }}: {{ missingFields.join(", ") }}
+            </p>
             <NsInlineNotification
-              v-if="missingFields.length && !stillLoading"
-              kind="info"
-              :title="$t('settings.to_save')"
-              :description="missingFields.join(', ')"
+              v-if="isSaveRefused"
+              kind="error"
+              :title="$t('error.validation_error')"
+              :description="refusedFields.join(', ')"
               :showCloseButton="false"
-              class="mg-bottom maxwidth"
+              class="save-error"
+            />
+            <NsInlineNotification
+              v-if="error.configureModule"
+              kind="error"
+              :title="$t('action.configure-module')"
+              :description="error.configureModule"
+              :showCloseButton="false"
+              class="save-error"
             />
             <NsButton
               kind="primary"
               :icon="Save20"
               :loading="loading.configureModule"
-              :disabled="stillLoading || !isFormValid"
+              :disabled="isSaveDisabled"
               >{{ $t("settings.save") }}</NsButton
             >
-          </cv-form>
-        </cv-tile>
+          </div>
+        </cv-form>
       </cv-column>
     </cv-row>
     <NsModal
@@ -475,6 +522,24 @@ import {
   PageTitleService,
 } from "@nethserver/ns8-ui-lib";
 
+// The fields that can be refused, in the order of the page, with their label
+const FIELD_LABELS = {
+  host: "settings.wazuh_fqdn",
+  lets_encrypt: "apps_lets_encrypt.request_https_certificate",
+  admin_password: "settings.admin_password",
+  admin_password_confirm: "settings.admin_password_confirm",
+  ldap_domain: "settings.ldap_domain",
+  ldap_admin_group: "settings.ldap_admin_group",
+  ldap_readonly_group: "settings.ldap_readonly_group",
+  retention_days: "settings.retention_days",
+  export_url: "settings.export_url",
+  export_token: "settings.export_token",
+  notify_recipients: "settings.notify_recipients",
+  notify_sender: "settings.notify_sender",
+  telegram_token: "settings.telegram_token",
+  telegram_chat_id: "settings.telegram_chat_id",
+};
+
 export default {
   name: "Settings",
   mixins: [
@@ -495,6 +560,10 @@ export default {
       },
       status: {},
       validationErrorDetails: [],
+      isConfigLoaded: false,
+      isSaveRefused: false,
+      refusedFields: [],
+      pointerPress: false,
       urlCheckInterval: null,
       host: "",
       configuredHost: "",
@@ -503,7 +572,6 @@ export default {
       adminPasswordValidation: null,
       focusPasswordField: { element: "" },
       isChangePassword: false,
-      isAdvancedOpen: false,
       isLetsEncryptEnabled: false,
       isLetsEncryptCurrentlyEnabled: false,
       // Empty until the list of domains and the configuration are both loaded: NsComboBox
@@ -547,6 +615,7 @@ export default {
         ldap_readonly_group: "",
         retention_days: "",
         export_url: "",
+        export_token: "",
         notify_recipients: "",
         notify_sender: "",
         telegram_token: "",
@@ -595,7 +664,7 @@ export default {
     },
     isPasswordActive() {
       // Wait for the configuration: before it loads, every module looks unconfigured
-      if (this.loading.getConfiguration) {
+      if (!this.isConfigLoaded) {
         return false;
       }
       return !this.isConfigured || this.isChangePassword;
@@ -661,8 +730,13 @@ export default {
     recipientList() {
       return this.notifyRecipients.split(/[\s,;]+/).filter((r) => r !== "");
     },
-    isFormValid() {
-      return this.missingFields.length === 0;
+    isSaveDisabled() {
+      return (
+        this.stillLoading ||
+        // Without the configuration a save would write the default values
+        !this.isConfigLoaded ||
+        this.missingFields.length > 0
+      );
     },
   },
   created() {
@@ -792,6 +866,7 @@ export default {
     },
     async getConfiguration() {
       this.loading.getConfiguration = true;
+      this.isConfigLoaded = false;
       this.error.getConfiguration = "";
       const taskAction = "get-configuration";
       const eventId = this.getUuid();
@@ -863,27 +938,83 @@ export default {
       this.telegramRemoveToken = false;
       this.telegramChatKey++;
 
-      // Show the advanced options when one of them is in use
-      this.isAdvancedOpen =
-        config.index_unclassified_events ||
-        config.retention_days !== 365 ||
-        config.export_url !== "" ||
-        config.notify_enabled ||
-        config.telegram_enabled;
+      this.isConfigLoaded = true;
       this.loading.getConfiguration = false;
       this.focusElement("host");
+    },
+    // The focus of a press comes in the same task as its mouse down
+    markPointerPress(event) {
+      // A tap on Save must not stop the scroll to the refused field
+      if (this.$refs.saveBar.contains(event.target)) {
+        return;
+      }
+      this.pointerPress = true;
+      setTimeout(() => {
+        this.pointerPress = false;
+      }, 0);
+    },
+    // The browser takes a field under the bar as visible and does not scroll to it.
+    // A press must not scroll: the page would move before the release and the click would be lost
+    keepFocusClear(event) {
+      const field = event.target;
+      const bar = this.$refs.saveBar;
+      if (this.pointerPress || !bar || bar.contains(field)) {
+        return;
+      }
+      // The error text under the field needs about 4rem
+      const bottom = field.getBoundingClientRect().bottom + 64;
+      if (bottom <= bar.getBoundingClientRect().top) {
+        return;
+      }
+      // Unlike the focus itself, this honours scroll-margin-bottom
+      field.scrollIntoView({ block: "nearest" });
+      // A field taller than the free space keeps its top in view
+      if (field.getBoundingClientRect().top < 0) {
+        field.scrollIntoView({ block: "start" });
+      }
+    },
+    fieldLabel(name) {
+      const key = FIELD_LABELS[name];
+      return name === "lets_encrypt" ? this.core.$t(key) : this.$t(key);
+    },
+    goToField(name) {
+      if (name === "admin_password" || name === "admin_password_confirm") {
+        this.focusPasswordField = {
+          element:
+            name === "admin_password" ? "newPassword" : "confirmPassword",
+        };
+      } else if (name === "lets_encrypt") {
+        this.$nextTick(() => {
+          this.$refs.certificateError.scrollIntoView({ block: "center" });
+        });
+      } else if (name === "host" && this.isHostLocked) {
+        // A locked field cannot take the focus
+        this.$nextTick(() => {
+          this.$refs.host.$el.scrollIntoView({ block: "center" });
+        });
+      } else {
+        this.focusElement(name);
+      }
+    },
+    // Name the refused fields in the bar: they can be out of the screen
+    showRefusedFields(names) {
+      const refused = Object.keys(FIELD_LABELS).filter((name) =>
+        names.includes(name)
+      );
+      this.isSaveRefused = true;
+      this.refusedFields = refused.map((name) => this.fieldLabel(name));
+      if (refused.length) {
+        this.goToField(refused[0]);
+      }
     },
     validateConfigureModule() {
       this.clearErrors(this);
       this.validationErrorDetails = [];
-      let isValidationOk = true;
+      this.isSaveRefused = false;
+      this.refusedFields = [];
+      const errors = {};
       if (!this.host) {
-        this.error.host = "common.required";
-
-        if (isValidationOk) {
-          this.focusElement("host");
-        }
-        isValidationOk = false;
+        errors.host = "common.required";
       }
       if (this.isPasswordActive) {
         const v = this.adminPasswordValidation;
@@ -898,123 +1029,81 @@ export default {
             ? this.passwordError
             : "settings.admin_password_too_weak";
         if (passwordError) {
-          this.error.admin_password = passwordError;
-          if (isValidationOk) {
-            this.focusPasswordField = { element: "newPassword" };
-          }
-          isValidationOk = false;
+          errors.admin_password = passwordError;
         } else if (!v.isEqualOk) {
-          this.error.admin_password_confirm =
-            "settings.admin_password_mismatch";
-          if (isValidationOk) {
-            this.focusPasswordField = { element: "confirmPassword" };
-          }
-          isValidationOk = false;
+          errors.admin_password_confirm = "settings.admin_password_mismatch";
         }
       }
-      if (this.ldapDomain && this.ldapDomain !== "-" && !this.ldapAdminGroup) {
-        this.error.ldap_admin_group = "common.required";
-        if (isValidationOk) {
-          this.focusElement("ldap_admin_group");
-        }
-        isValidationOk = false;
-      }
-      if (
-        this.notifyEnabled &&
-        this.recipientList.some((r) => !this.isEmail(r))
-      ) {
-        this.error.notify_recipients = "settings.notify_recipients_invalid";
-        if (isValidationOk) {
-          this.focusElement("notify_recipients");
-        }
-        isValidationOk = false;
-      }
-      if (
-        this.notifyEnabled &&
-        this.notifySender &&
-        !this.isEmail(this.notifySender)
-      ) {
-        this.error.notify_sender = "settings.notify_sender_invalid";
-        if (isValidationOk) {
-          this.focusElement("notify_sender");
-        }
-        isValidationOk = false;
-      }
-      if (this.telegramToken && !TOKEN_PATTERN.test(this.telegramToken)) {
-        this.error.telegram_token = "settings.telegram_token_pattern";
-        if (isValidationOk) {
-          this.focusElement("telegram_token");
-        }
-        isValidationOk = false;
-      }
-      if (
-        this.telegramEnabled &&
-        !this.telegramToken &&
-        !this.telegramTokenSet
-      ) {
-        this.error.telegram_token = "common.required";
-        if (isValidationOk) {
-          this.focusElement("telegram_token");
-        }
-        isValidationOk = false;
-      }
-      if (
-        this.telegramEnabled &&
-        this.telegramAdminEnabled &&
-        !CHAT_ID_PATTERN.test(this.telegramChatId)
-      ) {
-        this.error.telegram_chat_id = this.telegramChatId
-          ? "settings.telegram_chat_id_invalid"
-          : "common.required";
-        if (isValidationOk) {
-          this.$refs.telegram_chat_id.focus();
-        }
-        isValidationOk = false;
+      if (this.isDomainChosen && !this.ldapAdminGroup) {
+        errors.ldap_admin_group = "common.required";
       }
       if (
         !Number.isInteger(this.retentionDays) ||
         this.retentionDays < 30 ||
         this.retentionDays > 3650
       ) {
-        this.error.retention_days = "settings.retention_days_range";
-        if (isValidationOk) {
-          this.isAdvancedOpen = true;
-          this.focusElement("retention_days");
-        }
-        isValidationOk = false;
+        errors.retention_days = "settings.retention_days_range";
       }
       if (this.exportUrl && !this.exportUrl.startsWith("https://")) {
-        this.error.export_url = "settings.export_url_https";
-        if (isValidationOk) {
-          this.focusElement("export_url");
-        }
-        isValidationOk = false;
+        errors.export_url = "settings.export_url_https";
       }
-      return isValidationOk;
+      if (
+        this.notifyEnabled &&
+        this.recipientList.some((r) => !this.isEmail(r))
+      ) {
+        errors.notify_recipients = "settings.notify_recipients_invalid";
+      }
+      if (
+        this.notifyEnabled &&
+        this.notifySender &&
+        !this.isEmail(this.notifySender)
+      ) {
+        errors.notify_sender = "settings.notify_sender_invalid";
+      }
+      if (this.telegramToken && !TOKEN_PATTERN.test(this.telegramToken)) {
+        errors.telegram_token = "settings.telegram_token_pattern";
+      }
+      if (
+        this.telegramEnabled &&
+        !this.telegramToken &&
+        !this.telegramTokenSet
+      ) {
+        errors.telegram_token = "common.required";
+      }
+      if (
+        this.telegramEnabled &&
+        this.telegramAdminEnabled &&
+        !CHAT_ID_PATTERN.test(this.telegramChatId)
+      ) {
+        errors.telegram_chat_id = this.telegramChatId
+          ? "settings.telegram_chat_id_invalid"
+          : "common.required";
+      }
+      const refused = Object.keys(errors);
+      if (!refused.length) {
+        return true;
+      }
+      Object.assign(this.error, errors);
+      this.showRefusedFields(refused);
+      return false;
     },
     configureModuleValidationFailed(validationErrors) {
       this.loading.configureModule = false;
-      let focusAlreadySet = false;
+      const refused = [];
       for (const validationError of validationErrors) {
-        const param = validationError.parameter;
         if (validationError.details) {
-          // show inline error notification with details
+          // Only the certificate request has details, shown under its switch
           this.validationErrorDetails = validationError.details
             .split("\n")
             .filter((detail) => detail.trim() !== "");
+          refused.push("lets_encrypt");
         } else {
-          // set i18n error message
+          const param = validationError.parameter;
           this.error[param] = this.$t("settings." + validationError.error);
-          if (!focusAlreadySet) {
-            if (param === "admin_password") {
-              this.focusPasswordField = { element: "newPassword" };
-            } else {
-              this.focusElement(param);
-            }
-            focusAlreadySet = true;
-          }
+          refused.push(param);
         }
       }
+      this.showRefusedFields(refused);
     },
     removeTelegramToken() {
       this.isShownRemoveTokenModal = false;
@@ -1166,5 +1255,86 @@ export default {
 
 .maxwidth {
   max-width: 38rem;
+}
+
+.settings-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-05 $spacing-09;
+  margin-bottom: $spacing-07;
+  padding: $spacing-07;
+}
+
+.section-intro {
+  // Same width in every tile: a long title wraps instead of widening the column
+  flex: 0 1 15rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+
+  h3 {
+    margin-bottom: $spacing-03;
+  }
+
+  p {
+    color: $text-02;
+  }
+}
+
+.section-body {
+  flex: 999 1 30rem;
+  min-width: 0;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $spacing-05;
+  padding: $spacing-05 $spacing-07;
+  background-color: $ui-02;
+  border-top: 1px solid $ui-03;
+}
+
+.save-helper {
+  flex: 1 1 15rem;
+  margin: 0;
+}
+
+.save-bar .save-error {
+  flex: 1 1 20rem;
+  max-width: none;
+  // The notification style has a bottom margin of its own
+  margin: 0;
+}
+
+// Carbon gives a notification 18rem at least: too wide for a phone
+.settings-form ::v-deep .bx--inline-notification {
+  min-width: 0;
+}
+
+// Without it the browser sees a field under the bar as visible and does not scroll
+.settings-form ::v-deep * {
+  scroll-margin-bottom: 10rem;
+}
+
+// The bar is higher on a phone while the error shows
+.settings-form.save-failed ::v-deep * {
+  scroll-margin-bottom: 17rem;
+}
+
+.settings-form .save-bar ::v-deep * {
+  scroll-margin-bottom: 0;
+}
+
+@media (max-width: 41.98rem) {
+  .settings-section,
+  .save-bar {
+    padding: $spacing-05;
+  }
 }
 </style>
