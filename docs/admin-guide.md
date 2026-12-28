@@ -31,8 +31,8 @@ Only one instance can run on a node: the agent ports 1514, 1515 and 1517 are fix
 **Status** shows the indexer state, the agents, the disk use and the expiry of the agent
 certificate. It warns from 80% of disk.
 
-**Settings** holds the host name, Let's Encrypt, the user domain, the admin password, then under
-Advanced the retention, the email and Telegram notifications and the export.
+**Settings** holds the host name, Let's Encrypt, the admin password, the user domain, the
+retention, the export and the email and Telegram notifications.
 
 **Agents** creates enrollment tokens, lists the agents with their customer and version, and gives
 the update command of each one.
@@ -418,8 +418,8 @@ configuration and update. The list is in [architecture](architecture.md#detectio
 
 ## Retention and disk
 
-Events and findings are kept 365 days by default. Change it in Settings > Advanced, from 30 to
-3650 days. A log can stay up to about one month more, or a twelfth of the retention beyond one
+Events and findings are kept 365 days by default. Change it in Settings > Log storage, from 30
+to 3650 days. A log can stay up to about one month more, or a twelfth of the retention beyond one
 year. The details are in [architecture](architecture.md#retention).
 
 Plan the disk first. Count about 20 MB a day per NS8 node, more for a busy mail or web server.
