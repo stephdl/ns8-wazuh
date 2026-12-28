@@ -161,6 +161,7 @@ Indexer should be healthy
     Should Be Equal    ${health}[indexer][status]    green
     Should Be Equal    ${health}[indexer][setup]    ready
     Should Be Empty    ${health}[indexer][content_error]
+    Should Be Empty    ${health}[indexer][stopped_detectors]
 
 Agent events should be indexed
     [Arguments]    ${space}    ${location}

@@ -33,6 +33,8 @@
     "indexer_broken_description": "I nuovi eventi potrebbero non essere registrati. Per ripararlo, consulti \"Troubleshooting\" nella guida di amministrazione del modulo.",
     "indexer_starting_title": "L'indexer si sta preparando",
     "indexer_starting_description": "È normale per alcuni minuti dopo un avvio, e nel frattempo i nuovi eventi potrebbero non essere registrati. Se dura più di 15 minuti, consulti \"Troubleshooting\" nella guida di amministrazione del modulo.",
+    "detectors_stopped_title": "Alcuni rilevatori sono fermi",
+    "detectors_stopped_description": "Non generano avvisi: {detectors}. Per ripararli, consulti \"Troubleshooting\" nella guida di amministrazione del modulo.",
     "disk_almost_full_title": "Il disco dell'indexer è quasi pieno",
     "disk_almost_full_description": "Il {percent}% del disco è utilizzato. Al 95% l'indexer smette di scrivere e i nuovi log vanno persi. Liberi spazio, aggiunga spazio su disco o riduca la conservazione dei log nelle impostazioni.",
     "agents": "Agent",

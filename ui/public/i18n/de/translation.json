@@ -33,6 +33,8 @@
     "indexer_broken_description": "Neue Ereignisse werden möglicherweise nicht aufgezeichnet. Wie Sie ihn reparieren, steht unter „Troubleshooting“ im Administrationshandbuch des Moduls.",
     "indexer_starting_title": "Der Indexer wird vorbereitet",
     "indexer_starting_description": "Das ist nach einem Start einige Minuten lang normal, neue Ereignisse werden in dieser Zeit möglicherweise nicht aufgezeichnet. Dauert es länger als 15 Minuten, lesen Sie „Troubleshooting“ im Administrationshandbuch des Moduls.",
+    "detectors_stopped_title": "Einige Detektoren sind gestoppt",
+    "detectors_stopped_description": "Sie lösen keine Alarme aus: {detectors}. Wie Sie sie reparieren, steht unter „Troubleshooting“ im Administrationshandbuch des Moduls.",
     "disk_almost_full_title": "Der Datenträger des Indexers ist fast voll",
     "disk_almost_full_description": "{percent}% des Datenträgers sind belegt. Bei 95% schreibt der Indexer nicht mehr und neue Logs gehen verloren. Geben Sie Speicherplatz frei, fügen Sie Speicherplatz hinzu oder verkürzen Sie die Log-Aufbewahrung in den Einstellungen.",
     "agents": "Agents",

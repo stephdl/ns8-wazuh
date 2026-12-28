@@ -53,6 +53,20 @@
         />
       </cv-column>
     </cv-row>
+    <cv-row v-if="stoppedDetectors.length">
+      <cv-column>
+        <NsInlineNotification
+          kind="warning"
+          :title="$t('status.detectors_stopped_title')"
+          :description="
+            $t('status.detectors_stopped_description', {
+              detectors: stoppedDetectors.join(', '),
+            })
+          "
+          :showCloseButton="false"
+        />
+      </cv-column>
+    </cv-row>
     <cv-row v-if="error.getHealth">
       <cv-column>
         <NsInlineNotification
@@ -530,6 +544,11 @@ export default {
     },
     isIndexerStarting() {
       return !!this.health.indexer && this.health.indexer.setup === "running";
+    },
+    stoppedDetectors() {
+      return (
+        (this.health.indexer && this.health.indexer.stopped_detectors) || []
+      );
     },
     indexerTitle() {
       return this.health.indexer

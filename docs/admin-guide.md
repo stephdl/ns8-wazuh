@@ -532,8 +532,9 @@ The agents keep running on the servers. Remove them there.
 
 ## Troubleshooting
 
-`get-health` returns what the Status page shows: the indexer state, setup and disk use, the number of
-agents, active and disconnected, and the expiry of the agent certificate.
+`get-health` returns what the Status page shows: the indexer state, setup and disk use, the
+stopped detectors, the number of agents, active and disconnected, and the expiry of the agent
+certificate.
 
 ```sh
 api-cli run module/wazuh1/get-health
@@ -548,6 +549,25 @@ and its documents stay:
 runagent -m wazuh1 migrate-indices
 runagent -m wazuh1 systemctl --user restart wazuh.service wazuh-indexer.service wazuh-manager.service wazuh-dashboard.service
 ```
+
+The Status page says that a detector is stopped: it raises no alert, and a restart does not help.
+Wazuh lost the alias of the index that holds its queries. Find this index, with the name of the
+detector in the place of `wazuh-ioc`:
+
+```sh
+q() { runagent -m wazuh1 podman exec wazuh-indexer curl -sk --cert /usr/share/wazuh-indexer/config/certs/admin.pem --key /usr/share/wazuh-indexer/config/certs/admin-key.pem -X "$1" "https://localhost:9200/$2"; }
+q GET '_cat/aliases/.opensearch-sap-wazuh-ioc-detectors-queries-*?h=alias,index'
+q GET '_cat/indices/.opensearch-sap-wazuh-ioc-detectors-queries-*?h=index&expand_wildcards=all'
+```
+
+The first command must show nothing. Then delete the index of the second one, by its exact name.
+It holds the queries of the detector, not the logs nor the alerts:
+
+```sh
+q DELETE '.opensearch-sap-wazuh-ioc-detectors-queries-optimized-<id>-000001'
+```
+
+Wazuh creates it again with its alias within a minute or two, and the warning goes away.
 
 An agent stays disconnected: check from the agent that the host name resolves and that TCP 1514,
 1515 and 1517 answer. Then read `/var/ossec/logs/ossec.log` on the agent.

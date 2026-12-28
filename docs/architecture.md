@@ -220,7 +220,7 @@ runagent -m wazuh1 wait-setup
 | --- | --- |
 | `configure-module` | settings, Traefik route, certificates, LDAP, admin password, content |
 | `get-configuration` | reads the settings, never the secrets |
-| `get-health` | indexer state and disk, agents, certificate expiry |
+| `get-health` | indexer state and disk, stopped detectors, agents, certificate expiry |
 | `get-enrollment-token` | token for one day and up to 100 agents |
 | `list-agents`, `remove-agent` | agents with customer, version and setup, revoke |
 | `list-customers`, `set-customer`, `remove-customer` | customers and their zones |
