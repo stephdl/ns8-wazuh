@@ -54,6 +54,7 @@ indexer heap is 2 GB. `fix-perms` turns off memory mapping of the index files wh
 | `send-findings-export.timer` | every minute | `send-findings --export` |
 | `send-findings-email.timer` | every 5 minutes | `send-findings --email`: email, admin and customer Telegram |
 | `provision-retention.timer` | every hour | `provision-retention` |
+| `repair-detectors.timer` | every 5 minutes | `repair-detectors` |
 
 ### Volumes
 
