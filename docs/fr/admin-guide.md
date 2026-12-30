@@ -574,6 +574,10 @@ Une restauration sur un autre nœud redonne le même serveur, avec ses paramètr
 le nom DNS vers le nouveau nœud : les agents se reconnectent sans nouveau jeton. Un clone copie
 aussi les paramètres.
 
+Une restauration, un clonage et un déplacement désactivent Let's Encrypt, parce que le DNS peut
+encore pointer vers l'ancien nœud. Réactivez-le dans les Paramètres quand le nom d'hôte pointe
+vers le nouveau.
+
 ## Désinstallation
 
 ```sh

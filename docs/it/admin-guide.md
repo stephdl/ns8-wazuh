@@ -566,6 +566,10 @@ Un ripristino su un altro nodo restituisce lo stesso server, con le sue impostaz
 puntare il nome DNS al nuovo nodo: gli agent si ricollegano senza un nuovo token. Anche una
 clonazione copia le impostazioni.
 
+Un ripristino, una clonazione e uno spostamento disattivano Let's Encrypt, perché il DNS
+potrebbe puntare ancora al vecchio nodo. Riattivarlo nelle Impostazioni quando il nome host
+punta a quello nuovo.
+
 ## Disinstallazione
 
 ```sh

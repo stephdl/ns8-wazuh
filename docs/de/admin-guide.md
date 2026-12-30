@@ -572,6 +572,10 @@ Eine Wiederherstellung auf einem anderen Knoten ergibt denselben Server mit sein
 Einstellungen. Lassen Sie den DNS-Namen auf den neuen Knoten zeigen: die Agents verbinden sich
 ohne neues Token wieder. Auch ein Klon kopiert die Einstellungen.
 
+Eine Wiederherstellung, ein Klon und eine Verschiebung deaktivieren Let's Encrypt, weil das DNS
+möglicherweise noch auf den alten Knoten zeigt. Aktivieren Sie es in den Einstellungen wieder,
+wenn der Hostname auf den neuen Knoten zeigt.
+
 ## Deinstallation
 
 ```sh

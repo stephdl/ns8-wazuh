@@ -524,6 +524,9 @@ settings, customers, secrets, certificate authority and agent keys. The vulnerab
 A restore on another node gives back the same server, with its settings. Point the DNS name to
 the new node: agents reconnect without a new token. A clone copies the settings too.
 
+A restore, a clone and a move turn Let's Encrypt off, because the DNS may still point to the
+old node. Turn it on again in Settings when the host name points to the new one.
+
 ## Uninstall
 
 ```sh

@@ -566,6 +566,10 @@ Una restauración en otro nodo devuelve el mismo servidor, con su configuración
 DNS al nuevo nodo: los agentes se reconectan sin un token nuevo. Una clonación también copia la
 configuración.
 
+Una restauración, una clonación y un traslado desactivan Let's Encrypt, porque el DNS puede
+seguir apuntando al nodo antiguo. Actívelo de nuevo en Configuración cuando el nombre de host
+apunte al nuevo.
+
 ## Desinstalación
 
 ```sh
