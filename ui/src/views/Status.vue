@@ -454,6 +454,7 @@
       :visible="isShownRestartModuleModal"
       :node="status.node"
       @hide="isShownRestartModuleModal = false"
+      @restarted="reloadStatus"
     />
   </cv-grid>
 </template>
@@ -629,6 +630,10 @@ export default {
     this.listBackupRepositories();
   },
   methods: {
+    reloadStatus() {
+      this.getStatus();
+      this.getHealth();
+    },
     i18nColumns(cols) {
       return cols.map((col) => this.$t(`status.${col}`));
     },
