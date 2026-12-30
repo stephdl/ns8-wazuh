@@ -127,7 +127,7 @@ ROBOT_ARGS="-v INSTALL_NODE:2 -v INSTALL_ADDR:<node address>" ./test-module.sh <
 
 ## Traduzioni
 
-L'interfaccia è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese,
-portoghese brasiliano e basco, in `ui/public/i18n/<lang>/translation.json`. Questo README e le
-pagine di `docs/` sono tradotti in francese, spagnolo, italiano e tedesco, in
-`README.<lang>.md` e `docs/<lang>/`. `docs/PLAN.md` resta in inglese.
+L'interfaccia è tradotta in inglese, francese, italiano, tedesco, spagnolo, portoghese e basco,
+in `ui/public/i18n/<lang>/translation.json`. Questo README e le pagine di `docs/` sono tradotti
+in francese, spagnolo, italiano e tedesco, in `README.<lang>.md` e `docs/<lang>/`.
+`docs/PLAN.md` resta in inglese.

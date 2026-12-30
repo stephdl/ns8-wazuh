@@ -118,7 +118,7 @@ ROBOT_ARGS="-v INSTALL_NODE:2 -v INSTALL_ADDR:<node address>" ./test-module.sh <
 
 ## Translations
 
-The UI is translated into English, French, Italian, German, Spanish, Portuguese, Brazilian
-Portuguese and Basque, in `ui/public/i18n/<lang>/translation.json`. This README and the pages
-of `docs/` are translated into French, Spanish, Italian and German, in `README.<lang>.md` and
-`docs/<lang>/`. `docs/PLAN.md` stays in English.
+The UI is translated into English, French, Italian, German, Spanish, Portuguese and Basque, in
+`ui/public/i18n/<lang>/translation.json`. This README and the pages of `docs/` are translated
+into French, Spanish, Italian and German, in `README.<lang>.md` and `docs/<lang>/`.
+`docs/PLAN.md` stays in English.
