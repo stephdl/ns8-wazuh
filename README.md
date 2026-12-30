@@ -1,5 +1,7 @@
 # ns8-wazuh
 
+**English** · [Français](README.fr.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Deutsch](README.de.md)
+
 A central [Wazuh](https://wazuh.com) 5 server for [NethServer 8](https://github.com/NethServer/ns8-core).
 Wazuh agents on your servers send their logs to it. The server decodes them, raises alerts and
 keeps everything searchable for a year by default. New alerts go out by email, Telegram or to an
@@ -93,7 +95,7 @@ the NS8 core. They need only podman, and the CI runs the same command before it 
 tests/unit/run.sh
 ```
 
-The Robot Framework tests in [tests/](tests/) run on a NS8 node, in one of two scenarios:
+The Robot Framework tests in [tests/](tests/) run on an NS8 node, in one of two scenarios:
 
 - `install` installs the image under test on a clean node.
 - `update` installs release 1.3.4 with Wazuh `5.0.0-rc2` and enrolls an agent, then moves it to the
@@ -113,3 +115,10 @@ The leader runs the commands. To install the module and the agent on another nod
 ```sh
 ROBOT_ARGS="-v INSTALL_NODE:2 -v INSTALL_ADDR:<node address>" ./test-module.sh <leader address> <image>
 ```
+
+## Translations
+
+The UI is translated into English, French, Italian, German, Spanish, Portuguese, Brazilian
+Portuguese and Basque, in `ui/public/i18n/<lang>/translation.json`. This README and the pages
+of `docs/` are translated into French, Spanish, Italian and German, in `README.<lang>.md` and
+`docs/<lang>/`. `docs/PLAN.md` stays in English.

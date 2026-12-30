@@ -1,5 +1,7 @@
 # User guide
 
+**English** · [Français](fr/user-guide.md) · [Español](es/user-guide.md) · [Italiano](it/user-guide.md) · [Deutsch](de/user-guide.md)
+
 This guide is for the person who reads the alerts: a security team, or an administrator who
 watches the servers. Your administrator gives you the address, like `https://wazuh.example.org/`,
 and an account. It also covers the customers who only get the login alerts by email or Telegram.
