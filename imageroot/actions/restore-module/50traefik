@@ -15,7 +15,8 @@ renv = request['environment']
 
 configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='configure-module', data={
     "host": renv["TRAEFIK_HOST"],
-    "lets_encrypt": renv["TRAEFIK_LETS_ENCRYPT"] == "True",
+    # Off in a copy: the DNS may still point to the other node
+    "lets_encrypt": False,
     "ldap_domain": renv["LDAP_DOMAIN"],
     "ldap_admin_group": renv["LDAP_ADMIN_GROUP"],
     "ldap_readonly_group": renv.get("LDAP_READONLY_GROUP", ""),

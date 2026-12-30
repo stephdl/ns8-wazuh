@@ -9,7 +9,8 @@ import agent
 import os
 
 configure_retval = agent.tasks.run(agent_id=os.environ['AGENT_ID'], action='configure-module', data={
-    "lets_encrypt": os.environ["TRAEFIK_LETS_ENCRYPT"] == "True",
+    # Off in a copy: the DNS may still point to the other node
+    "lets_encrypt": False,
     "host": os.environ["TRAEFIK_HOST"],
     "ldap_domain": os.environ.get("LDAP_DOMAIN", ""),
     "ldap_admin_group": os.environ.get("LDAP_ADMIN_GROUP", ""),

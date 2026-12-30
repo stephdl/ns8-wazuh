@@ -8,7 +8,6 @@
     "de": "Zentraler Wazuh-Server: sammelt die Logs Ihrer Server, löst Warnungen aus und macht sie durchsuchbar.",
     "es": "Servidor Wazuh central: recoge los registros de sus servidores, genera alertas y permite buscarlos.",
     "pt": "Servidor Wazuh central: recolhe os registos dos seus servidores, gera alertas e torna-os pesquisáveis.",
-    "pt_BR": "Servidor Wazuh central: coleta os logs dos seus servidores, gera alertas e os torna pesquisáveis.",
     "eu": "Wazuh zerbitzari zentrala: zure zerbitzarien erregistroak biltzen ditu, alertak sortzen ditu eta bilagarri uzten ditu."
   },
   "categories": [

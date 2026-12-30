@@ -1,7 +1,9 @@
 # Admin guide
 
+**English** · [Français](fr/admin-guide.md) · [Español](es/admin-guide.md) · [Italiano](it/admin-guide.md) · [Deutsch](de/admin-guide.md)
+
 This guide is for the NS8 administrator who runs the module and installs the agents. The person
-who reads the alerts has its own [user guide](user-guide.md). How the module works inside is in
+who reads the alerts has their own [user guide](user-guide.md). How the module works inside is in
 [architecture](architecture.md).
 
 The examples use the instance `wazuh1`.
@@ -521,6 +523,9 @@ settings, customers, secrets, certificate authority and agent keys. The vulnerab
 
 A restore on another node gives back the same server, with its settings. Point the DNS name to
 the new node: agents reconnect without a new token. A clone copies the settings too.
+
+A restore, a clone and a move turn Let's Encrypt off, because the DNS may still point to the
+old node. Turn it on again in Settings when the host name points to the new one.
 
 ## Uninstall
 

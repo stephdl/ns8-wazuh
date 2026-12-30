@@ -277,7 +277,7 @@
     "outdated": "Desatualizado",
     "update_command": "Comando de atualização",
     "update_title": "Atualizar o agente",
-    "update_description": "{name} executa {from}, o servidor executa {to}. Execute este comando como root em {name}: instala a versão do servidor e mantém o registo, não é necessário token.",
+    "update_description": "{name} executa {from}, o servidor executa {to}.",
     "update_setup_description": "{name} foi configurado pelo script da versão {from}, este módulo inclui o script da versão {to}.",
     "update_run": "Execute este comando como root em {name}: instala a versão do servidor, aplica as definições do script e mantém o registo, não é necessário token.",
     "setup_outdated": "Configuração desatualizada",
