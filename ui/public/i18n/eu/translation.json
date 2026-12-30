@@ -277,7 +277,7 @@
     "outdated": "Zaharkituta",
     "update_command": "Eguneratze-komandoa",
     "update_title": "Eguneratu agentea",
-    "update_description": "{name}(e)k {from} bertsioa erabiltzen du, zerbitzariak {to}. Exekutatu komando hau root gisa {name}(e)n: zerbitzariaren bertsioa instalatzen du eta erregistroa mantentzen du, ez da tokenik behar.",
+    "update_description": "{name}(e)k {from} bertsioa erabiltzen du, zerbitzariak {to}.",
     "update_setup_description": "{name} {from} bertsioko scriptarekin konfiguratu zen, modulu honek {to} bertsioko scripta dakar.",
     "update_run": "Exekutatu komando hau root gisa {name}(e)n: zerbitzariaren bertsioa instalatzen du, scriptaren ezarpenak aplikatzen ditu eta erregistroa mantentzen du, ez da tokenik behar.",
     "setup_outdated": "Konfigurazio zaharkitua",
